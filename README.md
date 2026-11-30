@@ -13,7 +13,12 @@ APKs directly into Android’s installer without finding them in Downloads.
 The app refreshes [hojnikb’s MG4 Apps list](https://github.com/stars/hojnikb/lists/mg4-apps)
 and always includes [MG4Zorst](https://github.com/suchhodler-boop/MG4Zorst),
 [MG4WirelessADP](https://github.com/suchhodler-boop/MG4WirelessADP), and
-[Rivela360](https://github.com/andneg7/rivela360-mg4). Repository
+[Rivela360](https://github.com/andneg7/rivela360-mg4),
+[EVTasker](https://github.com/malys/EVTasker),
+[EVABRPUploader](https://github.com/malys/EVABRPUploader),
+[EVChargePilot](https://github.com/malys/EVChargePilot),
+[EVLauncher](https://github.com/malys/EVLauncher),
+[EVSwipe](https://github.com/malys/EVSwipe). Repository
 names are deduplicated without regard to capitalization, so adding any of these to
 the upstream list does not create another card. Supplemental apps are also
 present when browsing the saved feed offline.
@@ -36,7 +41,7 @@ marks a lower bound; downloads are not unique users or a compatibility rating.
 
 ## Install and use
 
-Install `MG4-Install-1.4.2-car.apk` once on the head unit. Use while parked.
+Install `MG4-Install-1.4.3-car.apk` once on the head unit. Use while parked.
 Tap **Install**, choose a variant if more than one exists, then continue through
 the compatibility warning. The app downloads, checks and submits the APK to
 Android’s PackageInstaller. Download/installation failures are displayed.

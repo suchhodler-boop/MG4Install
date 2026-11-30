@@ -1,8 +1,8 @@
-# MG4 Install 1.4.2
+# MG4 Install 1.4.3
 
-- Added andneg7/rivela360-mg4 (Rivela360) as a supplemental app source, available in live and offline catalogs.
-- Case-insensitive deduplication prevents duplicate cards if it appears in hojnikb’s list.
-- Added documented camera/firmware compatibility notes. SWI165 remains unverified; Install anyway is available.
-- Existing prerelease setting controls access to Rivela360’s newer beta APKs.
+- Added EVTasker, EVABRPUploader, EVChargePilot, EVLauncher and EVSwipe as persistent supplemental sources, following malys/MG4Install's add-evsuite-apps branch.
+- Preserved MG4Zorst, MG4WirelessADP and Rivela360 in live and offline catalogs.
+- Case-insensitive deduplication keeps one card per project, including EVTasker when present in hojnikb's list.
+- New sources retain advisory compatibility warnings; users can choose Install anyway.
 
 Update through Updates → Check now, or install the car APK from this release.

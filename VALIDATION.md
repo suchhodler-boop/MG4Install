@@ -28,3 +28,11 @@ All task emulator files and bounded logs are kept in the project scratch directo
 - Parser suite, 21 firmware/ranking checks and 23 updater/feed checks pass, including Rivela360 case-insensitive deduplication, upstream description preservation and unverified SWI165 status.
 - Reviewed upstream README and all 11 published release-note entries on 1 December 2026. APK discovery inputs verified: default GitHub non-prerelease v2.11-beta9; opt-in prerelease v2.70-beta6. Upstream still describes the app as experimental.
 - Car APK built and passed signature verification. No camera functionality or car installation test was performed for this catalog-only change.
+
+## Version 1.4.3 — EVSuite sources
+
+- Added the five sources from malys/MG4Install's add-evsuite-apps branch while preserving all three existing supplements.
+- Parser suite, 21 firmware/evidence/ranking checks and 42 updater/feed checks passed, including mixed-case duplicate prevention and upstream description preservation for each addition.
+- Verified stable releases containing APKs: EVTasker v2.25.0, EVABRPUploader v2.4.1, EVChargePilot v0.3.0, EVLauncher v2.9.1 and EVSwipe v3.1.1 on 1 December 2026.
+- Reviewed the four newly listed projects' READMEs; they remain unverified for SWI165. Existing EVTasker evidence/version checks are unchanged. Installation warnings remain advisory.
+- Car APK built and passed signature verification. No vehicle functionality or car installation test was performed for this catalog-only change.
