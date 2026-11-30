@@ -1,9 +1,8 @@
-# MG4 Install 1.4.1
+# MG4 Install 1.4.2
 
-- README and release-note readers immediately show a spinner and loading message.
-- Repeated taps reuse a single reader instead of queuing duplicate dialogs.
-- Loaded text replaces the loading view in the same window.
-- Closing the reader cancels its pending task and prevents late results from reopening it.
-- Errors appear in the same reader with a Retry button.
+- Added andneg7/rivela360-mg4 (Rivela360) as a supplemental app source, available in live and offline catalogs.
+- Case-insensitive deduplication prevents duplicate cards if it appears in hojnikb’s list.
+- Added documented camera/firmware compatibility notes. SWI165 remains unverified; Install anyway is available.
+- Existing prerelease setting controls access to Rivela360’s newer beta APKs.
 
-Available through Updates in MG4 Install, or install the APK from this release.
+Update through Updates → Check now, or install the car APK from this release.

@@ -11,6 +11,7 @@ public final class Compatibility {
  static final Map<String,Entry> entries=new HashMap<>();
  static void add(Entry e){entries.put(e.slug.toLowerCase(Locale.ROOT),e);}
  static {
+  add(new Entry("andneg7/rivela360-mg4",UNVERIFIED,"Reviewed 1 Dec 2026: experimental camera app for compatible factory 360-camera hardware. README reports tests on SWI68 R67 and SWI133; other firmware, including SWI165, is unknown. Restore the stock 360 in Rivela settings before uninstalling or updating MG firmware. Newer builds require Include prerelease APKs.","v2.11-beta9","https://github.com/andneg7/rivela360-mg4/blob/main/README.md","https://github.com/andneg7/rivela360-mg4/releases",new long[]{729050550L}));
   add(new Entry("suchhodler-boop/MG4Zorst",UNVERIFIED,"Android 9 MG4 sound synthesizer; README does not explicitly establish SWI165 compatibility. Audio routing depends on head-unit hardware.","","https://github.com/suchhodler-boop/MG4Zorst/blob/main/README.md","https://github.com/suchhodler-boop/MG4Zorst/releases",new long[0]));
   add(new Entry("suchhodler-boop/MG4WirelessADP",UNVERIFIED,"Requires a matching platform certificate and system UID. README reports owner testing but no specific SWI165 confirmation. Enabling ADB may interrupt Android Auto; authorise only trusted computers.","","https://github.com/suchhodler-boop/MG4WirelessADP/blob/main/README.md","https://github.com/suchhodler-boop/MG4WirelessADP/releases",new long[0]));
 

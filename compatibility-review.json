@@ -335,6 +335,19 @@
       "readme": "https://github.com/suchhodler-boop/MG4WirelessADP/blob/main/README.md",
       "release": "https://github.com/suchhodler-boop/MG4WirelessADP/releases",
       "reviewScope": "Supplemental repository README; no confirmed firmware evidence"
+    },
+    {
+      "slug": "andneg7/rivela360-mg4",
+      "state": 1,
+      "note": "Reviewed 1 Dec 2026: experimental camera app for compatible factory 360-camera hardware. README reports tests on SWI68 R67 and SWI133; other firmware, including SWI165, is unknown. Restore the stock 360 in Rivela settings before uninstalling or updating MG firmware. Newer builds require Include prerelease APKs.",
+      "tag": "v2.11-beta9",
+      "assetIds": [
+        729050550
+      ],
+      "readme": "https://github.com/andneg7/rivela360-mg4/blob/main/README.md",
+      "release": "https://github.com/andneg7/rivela360-mg4/releases",
+      "releaseCount": 11,
+      "reviewed": "2026-12-01"
     }
   ]
 }

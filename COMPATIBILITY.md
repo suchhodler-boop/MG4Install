@@ -180,3 +180,9 @@ Reviewed stable APK release: none. Published release histories checked: 0. [READ
 - [MG4WirelessADP README](https://github.com/suchhodler-boop/MG4WirelessADP/blob/main/README.md): requires matching platform signing and shared system UID. Owner-reported testing does not identify SWI165. Kept unverified; enabling ADB may interrupt Android Auto.
 
 Both repositories are supplemental feed sources and remain present offline. Upstream inclusion does not create duplicates. No compatibility claims are inferred from the repository owner or vehicle model name.
+
+## Rivela360 supplemental review — 1 December 2026
+
+Reviewed 1 Dec 2026: experimental camera app for compatible factory 360-camera hardware. README reports tests on SWI68 R67 and SWI133; other firmware, including SWI165, is unknown. Restore the stock 360 in Rivela settings before uninstalling or updating MG firmware. Newer builds require Include prerelease APKs.
+
+[README](https://github.com/andneg7/rivela360-mg4/blob/main/README.md) · [Release history](https://github.com/andneg7/rivela360-mg4/releases). Checked all 11 published release-note entries. GitHub marks v2.11-beta9 as non-prerelease despite its experimental-beta description; the default APK resolver follows that upstream classification. With prereleases enabled, the latest eligible APK at review time is v2.70-beta6. No SWI165 support is inferred from names or vehicle trim.

@@ -21,3 +21,10 @@ All task emulator files and bounded logs are kept in the project scratch directo
 - Test holds the network worker before repeated taps so loading and cancellation checks do not depend on connection speed. Live requests verify the completion and missing-repository error paths.
 - Run `build.ps1 -Emulator`, install the emulator APK, then run `test-reader.ps1` against the isolated test device. Android's asynchronous dismissal callback is allowed to complete before inspecting cancellation state.
 - Existing parser, firmware/ranking and updater/feed regression checks pass. Signed car and emulator builds pass APK signature verification.
+
+## Version 1.4.2 — Rivela360 source
+
+- Added andneg7/rivela360-mg4 to supplemental sources used by both live and saved feeds.
+- Parser suite, 21 firmware/ranking checks and 23 updater/feed checks pass, including Rivela360 case-insensitive deduplication, upstream description preservation and unverified SWI165 status.
+- Reviewed upstream README and all 11 published release-note entries on 1 December 2026. APK discovery inputs verified: default GitHub non-prerelease v2.11-beta9; opt-in prerelease v2.70-beta6. Upstream still describes the app as experimental.
+- Car APK built and passed signature verification. No camera functionality or car installation test was performed for this catalog-only change.
