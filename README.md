@@ -12,12 +12,12 @@ APKs directly into Android’s installer without finding them in Downloads.
 
 The app refreshes [hojnikb’s MG4 Apps list](https://github.com/stars/hojnikb/lists/mg4-apps)
 and always includes [MG4Zorst](https://github.com/suchhodler-boop/MG4Zorst),
-[MG4WirelessADP](https://github.com/suchhodler-boop/MG4WirelessADP), and
+[MG4WirelessADP](https://github.com/suchhodler-boop/MG4WirelessADP),
 [Rivela360](https://github.com/andneg7/rivela360-mg4),
 [EVTasker](https://github.com/malys/EVTasker),
 [EVABRPUploader](https://github.com/malys/EVABRPUploader),
 [EVChargePilot](https://github.com/malys/EVChargePilot),
-[EVLauncher](https://github.com/malys/EVLauncher),
+[EVLauncher](https://github.com/malys/EVLauncher), and
 [EVSwipe](https://github.com/malys/EVSwipe). Repository
 names are deduplicated without regard to capitalization, so adding any of these to
 the upstream list does not create another card. Supplemental apps are also
