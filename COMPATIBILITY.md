@@ -2,6 +2,8 @@
 
 Reviewed 16 November 2026. All 27 listed project READMEs and all available published release-note histories were checked. Confirmation means explicit author documentation, not testing on this user’s car. Firmware revision, hardware, vendor packages and individual features still matter. Missing evidence is unverified, not incompatible.
 
+Project support rechecked 1 December 2026 for MG4Control, EVTasker, MG4Dash, HVAC-Clima-MG4 and MG4Zorst. All five document SWI165 support. Catalog grouping reflects this project-level evidence and no longer disappears when a newer release tag arrives. Specific APK confirmation still requires the reviewed tag and asset ID. Live README viewing does not change this bundled review.
+
 The live project feed and release downloads remain live. This evidence snapshot is curated; new tags or replaced assets require fresh review and never inherit release confirmation. Confirmed releases are identified by tag and GitHub asset ID. All sorting modes keep compatibility groups first, then sort within each group. As of app version 1.3.0 these classifications are advisory: users may continue with Install anyway after an incompatibility warning.
 
 ## Author-confirmed SWI165
@@ -176,7 +178,7 @@ Reviewed stable APK release: none. Published release histories checked: 0. [READ
 
 ## Supplemental repositories (added 16 November 2026)
 
-- [MG4Zorst README](https://github.com/suchhodler-boop/MG4Zorst/blob/main/README.md): Android 9 MG4 sound synthesizer; no explicit SWI165 support statement. Audio routing depends on the head unit. Kept unverified.
+- [MG4Zorst README](https://github.com/suchhodler-boop/MG4Zorst/blob/main/README.md): Updated 1 December 2026: README explicitly confirms SWI165 and SWI69 project support. Audio routing depends on the head unit; no specific APK is confirmed by this project-level review.
 - [MG4WirelessADP README](https://github.com/suchhodler-boop/MG4WirelessADP/blob/main/README.md): requires matching platform signing and shared system UID. Owner-reported testing does not identify SWI165. Kept unverified; enabling ADB may interrupt Android Auto.
 
 Both repositories are supplemental feed sources and remain present offline. Upstream inclusion does not create duplicates. No compatibility claims are inferred from the repository owner or vehicle model name.
@@ -186,3 +188,7 @@ Both repositories are supplemental feed sources and remain present offline. Upst
 Reviewed 1 Dec 2026: experimental camera app for compatible factory 360-camera hardware. README reports tests on SWI68 R67 and SWI133; other firmware, including SWI165, is unknown. Restore the stock 360 in Rivela settings before uninstalling or updating MG firmware. Newer builds require Include prerelease APKs.
 
 [README](https://github.com/andneg7/rivela360-mg4/blob/main/README.md) · [Release history](https://github.com/andneg7/rivela360-mg4/releases). Checked all 11 published release-note entries. GitHub marks v2.11-beta9 as non-prerelease despite its experimental-beta description; the default APK resolver follows that upstream classification. With prereleases enabled, the latest eligible APK at review time is v2.70-beta6. No SWI165 support is inferred from names or vehicle trim.
+
+## MG4Zorst project support — 1 December 2026
+
+The [current README](https://github.com/suchhodler-boop/MG4Zorst#compatibility) explicitly confirms SWI165 and SWI69. MG4 Install currently groups reviewed SWI165 evidence only. This supersedes the earlier unverified project note; no specific APK confirmation is inferred. Release v0.1.97 notes still call out in-car listening and physical routing tests as outstanding.

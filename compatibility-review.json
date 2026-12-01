@@ -35,7 +35,9 @@
       ],
       "readme": "https://github.com/SliDeeN/MG4Control/blob/v2.6.10/README.md",
       "release": "https://github.com/SliDeeN/MG4Control/releases/tag/v2.6.10",
-      "releaseCount": 30
+      "releaseCount": 30,
+      "projectSupportReviewed": "2026-12-01",
+      "projectReadme": "https://github.com/SliDeeN/MG4Control/blob/HEAD/README.md"
     },
     {
       "slug": "merthankaraman/DriveHub_Dort",
@@ -74,7 +76,7 @@
     {
       "slug": "lkernan/ADBUtil",
       "state": 1,
-      "note": "Documented for SE/Excite 2022–2025 with USB OTG. No SWI165 confirmation.",
+      "note": "Documented for SE/Excite 2022\u20132025 with USB OTG. No SWI165 confirmation.",
       "tag": "",
       "assetIds": [],
       "readme": "https://github.com/lkernan/ADBUtil/blob/HEAD/README.md",
@@ -183,7 +185,9 @@
       ],
       "readme": "https://github.com/malys/EVTasker/blob/v2.18.4/README.md",
       "release": "https://github.com/malys/EVTasker/releases/tag/v2.18.4",
-      "releaseCount": 35
+      "releaseCount": 35,
+      "projectSupportReviewed": "2026-12-01",
+      "projectReadme": "https://github.com/malys/EVTasker/blob/HEAD/README.md"
     },
     {
       "slug": "MG-EV-Hackers/Open-Vehicle-Monitoring-System-3-MGEV",
@@ -278,7 +282,9 @@
       ],
       "readme": "https://github.com/Skittle6938/MG4Dash/blob/v1.7.3/README.md",
       "release": "https://github.com/Skittle6938/MG4Dash/releases/tag/v1.7.3",
-      "releaseCount": 15
+      "releaseCount": 15,
+      "projectSupportReviewed": "2026-12-01",
+      "projectReadme": "https://github.com/Skittle6938/MG4Dash/blob/HEAD/README.md"
     },
     {
       "slug": "Tommasov/MG4_Simple_Launcher",
@@ -314,17 +320,21 @@
       ],
       "readme": "https://github.com/ernestomicco2026-cell/HVAC-Clima-MG4/blob/1.4.2/README.md",
       "release": "https://github.com/ernestomicco2026-cell/HVAC-Clima-MG4/releases/tag/1.4.2",
-      "releaseCount": 9
+      "releaseCount": 9,
+      "projectSupportReviewed": "2026-12-01",
+      "projectReadme": "https://github.com/ernestomicco2026-cell/HVAC-Clima-MG4/blob/HEAD/README.md"
     },
     {
       "slug": "suchhodler-boop/MG4Zorst",
-      "state": 1,
-      "note": "README does not explicitly establish SWI165 compatibility; audio routing depends on the head unit.",
+      "state": 0,
+      "note": "Reviewed 1 Dec 2026: the project README explicitly confirms SWI165 and SWI69 support. Audio routing depends on head-unit hardware. This documents project support; no specific APK has been reviewed for this entry.",
       "tag": "",
       "assetIds": [],
       "readme": "https://github.com/suchhodler-boop/MG4Zorst/blob/main/README.md",
       "release": "https://github.com/suchhodler-boop/MG4Zorst/releases",
-      "reviewScope": "Supplemental repository README; no confirmed firmware evidence"
+      "reviewScope": "Project README explicitly confirms SWI165 and SWI69; no specific APK confirmation.",
+      "projectSupportReviewed": "2026-12-01",
+      "projectReadme": "https://github.com/suchhodler-boop/MG4Zorst/blob/HEAD/README.md"
     },
     {
       "slug": "suchhodler-boop/MG4WirelessADP",
@@ -349,5 +359,7 @@
       "releaseCount": 11,
       "reviewed": "2026-12-01"
     }
-  ]
+  ],
+  "projectSupportReviewed": "2026-12-01",
+  "classificationPolicy": "Project support persists across release changes; APK confirmation remains pinned to reviewed tag and asset ID."
 }

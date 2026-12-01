@@ -19,7 +19,7 @@ public class RankFirmwareTest {
   check(Compatibility.asset(confirmed,165,"future",e.ids[0])==1,"new release unverified");
   check(Compatibility.asset(confirmed,165,e.tag,-1)==1,"replaced asset unverified");
   check(Compatibility.asset(confirmed,69,e.tag,e.ids[0])==1,"165 evidence cannot confirm 69");
-  check(Compatibility.project(confirmed,165,"future")==1,"new latest tag changes section");
+  check(Compatibility.project(confirmed,165,"future")==0,"new latest tag preserves documented project support");
   check(Compatibility.project(unknown,165,"")==1,"filename cannot confirm firmware");
   check(Compatibility.project("a/SWI69",165,"")==1,"filename cannot reject firmware");
   check(Compatibility.project(blocked,165,null)==2,"explicit README restriction");
@@ -31,6 +31,11 @@ public class RankFirmwareTest {
    List<FeedParser.Repo> list=new ArrayList<>(Arrays.asList(new FeedParser.Repo(unknown,"SWI165 compatible"),new FeedParser.Repo(blocked,""),new FeedParser.Repo(confirmed,"")));
    list.sort(Ranking.order(map,mode,165,now));check(list.get(0).slug.equals(confirmed)&&list.get(2).slug.equals(blocked),"compatibility groups precede sort mode "+mode);
   }
-  System.out.println("21 firmware, evidence and ranking checks passed");
+  for(String slug:Arrays.asList("SliDeeN/MG4Control","malys/EVTasker","Skittle6938/MG4Dash","ernestomicco2026-cell/HVAC-Clima-MG4","suchhodler-boop/MG4Zorst")){
+   check(Compatibility.project(slug,165,"future")==0,"documented project stays grouped: "+slug);
+   check(Compatibility.asset(slug,165,"future",-1)==1,"new APK remains unreviewed: "+slug);
+  }
+  check(Compatibility.project(blocked,165,"future")==2,"firmware restriction persists across releases");
+  System.out.println("32 firmware, evidence and ranking checks passed");
  }
 }

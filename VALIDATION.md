@@ -36,3 +36,11 @@ All task emulator files and bounded logs are kept in the project scratch directo
 - Verified stable releases containing APKs: EVTasker v2.25.0, EVABRPUploader v2.4.1, EVChargePilot v0.3.0, EVLauncher v2.9.1 and EVSwipe v3.1.1 on 1 December 2026.
 - Reviewed the four newly listed projects' READMEs; they remain unverified for SWI165. Existing EVTasker evidence/version checks are unchanged. Installation warnings remain advisory.
 - Car APK built and passed signature verification. No vehicle functionality or car installation test was performed for this catalog-only change.
+
+## Version 1.4.4 — persistent project compatibility
+
+- Reproduced on the Android emulator with SWI165 selected and current release tags: version 1.4.3 placed zero of the five projects in the documented-support group. Four former entries were downgraded by the exact-tag check, and MG4Zorst still had an outdated unverified entry.
+- Rechecked current project READMEs and latest release notes on 1 December 2026. The four existing projects still document SWI165; MG4Zorst now explicitly documents SWI165 and SWI69. Project grouping remains SWI165-specific; exact APK review remains separate.
+- Emulator regression: seven checks passed for five grouped projects, all three sort modes, a future release, unverified future APKs and other-firmware separation. Before/after screenshots were visually inspected at 1920x720. Fixtures use current GitHub tags with controlled metadata; they do not test vehicle firmware detection or physical app behavior.
+- Parser tests, 32 firmware/evidence/ranking checks, 42 updater/feed checks and 17 Android README-reader checks passed. Car APK passed signing verification.
+- Run build.ps1 -Emulator and install that APK, then test-compatibility.ps1. For deterministic reproduction, disable emulator networking during this fixture test; enable it again for test-reader.ps1. Expected=0 documents the pre-fix behavior on 1.4.3.

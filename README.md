@@ -26,7 +26,9 @@ present when browsing the saved feed offline.
 - Live GitHub descriptions, stable APK releases and download counts; optional prereleases.
 - Search, recommended order, download-count order and recently-updated order.
 - Compatibility groups come first in every sort mode. SWI165 support is based
-  on reviewed README/release-note evidence, never names alone. See [the review](COMPATIBILITY.md).
+  on reviewed README/release-note evidence, never names alone. Documented project
+  support remains grouped when a new release appears; individual unreviewed APKs
+  still show a warning. Evidence updates ship with MG4 Install, not live README parsing. See [the review](COMPATIBILITY.md).
 - Automatic SWI detection with a visible manual override. Compatibility is
   advisory: unverified or incompatible apps show **Install anyway**, not a block.
 - In-app README/release-note reader with immediate loading feedback, a single window, cancellation and retry; large dark dialogs.
@@ -41,7 +43,7 @@ marks a lower bound; downloads are not unique users or a compatibility rating.
 
 ## Install and use
 
-Install `MG4-Install-1.4.3-car.apk` once on the head unit. Use while parked.
+Install `MG4-Install-1.4.4-car.apk` once on the head unit. Use while parked.
 Tap **Install**, choose a variant if more than one exists, then continue through
 the compatibility warning. The app downloads, checks and submits the APK to
 Android’s PackageInstaller. Download/installation failures are displayed.
