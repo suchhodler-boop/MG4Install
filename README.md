@@ -44,6 +44,88 @@ up to 100 releases and include prereleases. Saved counts are retained if the API
 is unavailable; compatibility can fall back to public GitHub release pages. A `+`
 marks a lower bound; downloads are not unique users or a compatibility rating.
 
+## Compatibility guidance for app maintainers
+
+MG4 Install reads your repository's **current README and stable release notes**
+from GitHub and compares explicit support statements with the user's detected or
+selected SWI firmware. There is no bundled per-project compatibility list.
+You do not need an MG4 Install-specific metadata file or API integration.
+
+### Recommended README format
+
+Add a **Compatibility** section to your default-branch `README.md`. Use a Markdown
+table with the firmware in the **first column** and its status in the **second**.
+Keep one firmware per row and write the full identifier, such as `SWI165`.
+
+The following is an illustrative template, **not a claim about your app**. Replace
+its versions and statuses with your actual evidence. Paste it as normal Markdown
+in your README, **without the surrounding triple-backtick code fence**:
+
+```markdown
+## Compatibility
+
+| Firmware | Status | Notes |
+| --- | --- | --- |
+| SWI165 | Supported | Tested on [your firmware build and vehicle trim]. |
+| SWI69 | Supported | Requires [your hardware or vendor service]. |
+| SWI133 | Untested | No on-car confirmation yet. |
+| SWI173 | Not supported | Incompatible vendor interface. |
+```
+
+`Supported`, `Compatible` or `Tested` are recognised positive statuses.
+`Untested`, `Unknown` and `Unverified` stay unverified. `Not supported` or
+`Incompatible` indicate an explicit restriction. An omitted firmware remains
+unverified; it is not automatically treated as incompatible.
+
+For a simple positive list, this format is also recognised. Again, change the
+versions to match your evidence and omit the code fence when adding it:
+
+```markdown
+## Compatibility
+
+Support is confirmed for:
+
+- SWI69
+- SWI165
+```
+
+### Keep claims precise
+
+- State **whole-app support** separately from individual feature support.
+  “Fixed SWI165 telemetry” or “Seat heating works on SWI165” does not establish
+  that the app as a whole supports that firmware.
+- Describe required hardware, vehicle trim, firmware build/revision, signing,
+  vendor services, APK variants and feature limitations in the notes. The parser
+  uses the first two table columns for the verdict; it does **not** automatically
+  validate these additional requirements. If a restriction makes whole-app support
+  uncertain, put `Unverified` in the status column rather than hiding it in Notes.
+- Only claim support you can substantiate. A green badge means **documented
+  upstream support**, not certification or testing by MG4 Install.
+- Put the summary directly in the README. Screenshots, badges alone, linked
+  documents, code blocks, HTML comments, repository names and APK filenames are
+  not substitutes. English status words in the format above are the most reliable;
+  unfamiliar wording or languages may remain unverified.
+
+### Release changes and checking the result
+
+Keep the README and current stable release notes consistent. If a release drops
+support or has unknown compatibility, state that explicitly, preferably using the
+same table format. Recognised restrictions and uncertainty override positive
+claims; older contradictory text in either checked source can therefore prevent
+promotion to the supported group. Do not remove genuine limitations to obtain a
+badge. Prereleases or other APK versions whose notes have not been checked remain
+unverified during installation.
+
+After publishing your documentation, open MG4 Install, select the relevant SWI,
+and tap **Refresh**. Tap the app's compatibility label to inspect the source
+excerpt, URL and fetch time. Repeat for each firmware you document. Saved evidence
+expires after 24 hours; failed checks are marked unverified. **Install anyway**
+remains available after a warning.
+
+These instructions affect compatibility for projects already in the catalog;
+adding this section does not automatically add your repository to the catalog.
+See [how live compatibility works](COMPATIBILITY.md) for the parser's scope.
+
 ## Install and use
 
 Install `MG4-Install-1.5.0-car.apk` once on the head unit. Use while parked.
