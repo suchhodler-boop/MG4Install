@@ -62,10 +62,16 @@ public final class Compatibility {
   if(contextual!=null)return contextual;
   return new Verdict(UNVERIFIED,"No unambiguous support statement found for SWI"+fw+". Mentions of fixes or individual features are not treated as full-app support.",url);
  }
+ public static boolean hasEvidence(Entry e){return e.checked>0;}
+ public static boolean stale(Entry e){return !e.error.isEmpty()||e.checked<=0||System.currentTimeMillis()-e.checked>MAX_AGE;}
  public static Verdict verdict(Entry e,int fw){
-  if(!e.error.isEmpty())return new Verdict(UNVERIFIED,e.error,e.readme);
-  if(e.checked<=0||System.currentTimeMillis()-e.checked>MAX_AGE)return new Verdict(UNVERIFIED,"Saved evidence is over 24 hours old. Refresh to check GitHub again.",e.readme);
+  if(!hasEvidence(e))return new Verdict(UNVERIFIED,"No successful compatibility check yet. "+e.error,e.readme);
   return e.parsed.computeIfAbsent(fw,ignored->parseEntry(e,fw));
+ }
+ public static String projectLabel(String slug,int fw){
+  Entry e=get(slug);if(!hasEvidence(e))return e.error.startsWith("Compatibility has not")?"Compatibility not checked":"Couldn't refresh compatibility";
+  String suffix=!e.error.isEmpty()?" · refresh failed":stale(e)?" · saved result":"";
+  return (stale(e)?"Last known: ":"")+label(verdict(e,fw).state,fw)+suffix;
  }
  static Verdict parseEntry(Entry e,int fw){
   Verdict r=parse(e.readmeText,fw,e.readme),n=parse(e.releaseText,fw,e.release);
@@ -77,8 +83,8 @@ public final class Compatibility {
   return r.state==CONFIRMED?r:n.state==CONFIRMED?n:r;
  }
  public static int project(String slug,int fw,String latest){return verdict(get(slug),fw).state;}
- public static int asset(String slug,int fw,String tag,long id){Entry e=get(slug);return tag.equals(e.tag)?verdict(e,fw).state:UNVERIFIED;}
- public static String note(String slug,int fw){Entry e=get(slug);Verdict v=verdict(e,fw);return v.quote+"\n\nSource: "+v.source+"\nFetched: "+(e.checked==0?"not yet":new java.text.SimpleDateFormat("dd MMM yyyy HH:mm",Locale.US).format(new Date(e.checked)))+"\nRelease checked: "+(e.tag.isEmpty()?"no stable APK release":e.tag)+"\n\nThis is upstream documentation, not a test on your car. Hardware, features and APK variants may differ. Refresh checks GitHub again.";}
+ public static int asset(String slug,int fw,String tag,long id){Entry e=get(slug);return !stale(e)&&tag.equals(e.tag)?verdict(e,fw).state:UNVERIFIED;}
+ public static String note(String slug,int fw){Entry e=get(slug);Verdict v=verdict(e,fw);return (!e.error.isEmpty()?"Couldn’t refresh compatibility. "+e.error+"\n"+(hasEvidence(e)?"Showing the last successful result; support has not been rechecked.":"No previous result is available.")+"\n\n":stale(e)&&hasEvidence(e)?"Saved compatibility is over 24 hours old; refresh to recheck.\n\n":"")+v.quote+"\n\nSource: "+v.source+"\nLast successful check: "+(e.checked==0?"not yet":new java.text.SimpleDateFormat("dd MMM yyyy HH:mm",Locale.US).format(new Date(e.checked)))+"\nRelease checked: "+(e.tag.isEmpty()?"no stable APK release":e.tag)+"\n\nThis is upstream documentation, not a test on your car. Hardware, features and APK variants may differ. Refresh checks GitHub again.";}
  public static String label(int s,int fw){return new String[]{"Documented SWI"+fw+" support","Unverified for selected firmware","Not supported on SWI"+fw,"Reference project"}[s];}
- public static String section(int s,int fw){return new String[]{"SWI"+fw+" · DOCUMENTED SUPPORT","UNVERIFIED · REVIEW COMPATIBILITY","SWI"+fw+" · EXPLICITLY UNSUPPORTED","REFERENCE PROJECTS"}[s];}
+ public static String section(int s,int fw){return new String[]{"SWI"+fw+" · DOCUMENTED SUPPORT","UNVERIFIED / NOT CHECKED · REVIEW COMPATIBILITY","SWI"+fw+" · EXPLICITLY UNSUPPORTED","REFERENCE PROJECTS"}[s];}
 }

@@ -51,14 +51,28 @@ public class LiveCompatibilityTest extends Instrumentation {
   Compatibility.Entry live=Compatibility.get(zorst);
   Compatibility.Entry cached=LiveCompatibility.decode(LiveCompatibility.encode(live));check(cached.readmeText.equals(live.readmeText)&&Compatibility.verdict(cached,69).state==0,"Fetched evidence survives cache round trip");
   check(LiveCompatibility.releaseBody("<html><include-fragment src='/releases/expanded_assets/v1'></include-fragment></html>").isEmpty(),"Empty release notes are not a fetch failure");
-  check(Compatibility.note(zorst,165).contains("Source:")&&Compatibility.note(zorst,165).contains("Fetched:"),"Evidence has source and fetch time");
-  Compatibility.Entry saved=Compatibility.get(zorst);Compatibility.failed(zorst,"Simulated network failure after live fetch");check(Compatibility.project(zorst,165,null)==1,"Failure cannot keep green badge");Compatibility.put(saved);
+  check(Compatibility.note(zorst,165).contains("Source:")&&Compatibility.note(zorst,165).contains("Last successful check:"),"Evidence has source and fetch time");
+  Compatibility.Entry saved=Compatibility.get(zorst);Compatibility.failed(zorst,"Simulated network failure after live fetch");check(Compatibility.project(zorst,165,null)==0&&Compatibility.stale(Compatibility.get(zorst)),"Failure preserves last known support with warning");Compatibility.put(saved);
   check(Compatibility.asset(zorst,165,"unreviewed-beta",-1)==1,"Unfetched beta notes stay unverified");
   getUiAutomation().executeShellCommand("svc wifi disable").close();getUiAutomation().executeShellCommand("svc data disable").close();Thread.sleep(1000);
-  runOnMainSync(()->{try{set("firmware",165);((TextView)field("firmwareButton")).setText("SWI165 · manual");invoke("loadStats",new Class[]{List.class},Arrays.asList(new FeedParser.Repo(zorst,"")));}catch(Throwable e){error[0]=e;}});
-  for(int i=0;i<60;i++){Thread.sleep(1000);final boolean[] done={false};runOnMainSync(()->{try{done[0]=!(Boolean)field("metricsLoading");}catch(Exception ignored){}});if(done[0])break;}
-  check(Compatibility.project(zorst,165,null)==1&&Compatibility.get(zorst).error.startsWith("Live check failed:"),"Real offline refresh marks previous support unverified");
+  runOnMainSync(()->{try{set("firmware",165);((TextView)field("firmwareButton")).setText("SWI165 · manual");invoke("loadStats",new Class[]{List.class},repos);}catch(Throwable e){error[0]=e;}});
+  for(int i=0;i<90;i++){Thread.sleep(1000);final boolean[] done={false};runOnMainSync(()->{try{done[0]=!(Boolean)field("metricsLoading");}catch(Exception ignored){}});if(done[0])break;}
+  check(Compatibility.project(zorst,165,null)==0&&!Compatibility.get(zorst).error.isEmpty(),"Real offline refresh preserves previous support");
+  check(Compatibility.get(zorst).checked==saved.checked&&Compatibility.projectLabel(zorst,165).contains("refresh failed"),"Failure retains timestamp and visible warning");
+  check(Compatibility.asset(zorst,165,saved.tag,-1)==1,"Offline installation requires advisory warning");
+  check(Compatibility.verdict(LiveCompatibility.decode(LiveCompatibility.encode(Compatibility.get(zorst))),165).state==0,"Failed refresh cache preserves previous evidence");
+  for(String slug:Arrays.asList(zorst,control,"Skittle6938/MG4Dash","malys/EVTasker","ernestomicco2026-cell/HVAC-Clima-MG4","suchhodler-boop/MG4WirelessADP"))check(Compatibility.project(slug,165,null)==0,"Offline retains supported app: "+slug);
   screenshot("live-offline.png");
+  getUiAutomation().executeShellCommand("svc wifi enable").close();getUiAutomation().executeShellCommand("svc data enable").close();Thread.sleep(3000);
+  long recovery=System.currentTimeMillis();
+  runOnMainSync(()->{try{invoke("loadStats",new Class[]{List.class},repos);}catch(Throwable e){error[0]=e;}});
+  for(int i=0;i<90;i++){Thread.sleep(1000);final boolean[] done={false};runOnMainSync(()->{try{done[0]=!(Boolean)field("metricsLoading");}catch(Exception ignored){}});if(done[0])break;}
+  if(error[0]!=null)throw new Exception(error[0]);
+  for(String slug:Arrays.asList(zorst,control,"Skittle6938/MG4Dash","malys/EVTasker","ernestomicco2026-cell/HVAC-Clima-MG4","suchhodler-boop/MG4WirelessADP")){
+   Compatibility.Entry recovered=Compatibility.get(slug);
+   check(recovered.checked>=recovery&&!Compatibility.stale(recovered)&&Compatibility.project(slug,165,null)==0,"Live recovery clears warning and confirms: "+slug);
+  }
+  screenshot("live-recovered.png");
   result.putString("stream","PASS: "+checks+" live GitHub / multi-firmware emulator checks. Captured "+repos.size()+" repositories in "+refreshMillis+"ms. EVTasker and HVAC-Clima-MG4 confirmed in the first SWI165 group.\n");finish(-1,result);
  }catch(Throwable e){result.putString("stream","FAIL: "+e);finish(1,result);}finally{try{getUiAutomation().executeShellCommand("svc wifi enable").close();getUiAutomation().executeShellCommand("svc data enable").close();}catch(Exception ignored){}}}
 }

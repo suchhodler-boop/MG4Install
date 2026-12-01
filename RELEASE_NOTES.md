@@ -1,8 +1,8 @@
-# MG4 Install 1.5.1
+# MG4 Install 1.5.2
 
-- Recognises firmware-family installation tables, labelled compatibility columns in different orders, and firmware-adaptive apps' documented capabilities.
-- Live emulator validation confirmed EVTasker and HVAC-Clima-MG4 in the SWI165 supported group in all three sort modes. All 34 projects refreshed in 24.5 seconds end-to-end on the test connection.
-- Evidence retains feature, hardware, diagnostic and on-car-testing limitations. Ambiguous or negative claims still take precedence; there are no per-project compatibility exceptions.
-- Refresh checks three projects concurrently, parses on background workers, shows progress and elapsed time, and stops waiting after 75 seconds. Unfinished checks remain unverified.
+- Failed compatibility refreshes retain the last successful result and show an amber **Last known · refresh failed** label, instead of making previously supported apps disappear from the supported group.
+- Projects without previous evidence show **Couldn't refresh compatibility**. Saved evidence older than 24 hours is labelled as saved; tap a compatibility label for its last successful check time and error.
+- A successful refresh replaces the saved result and clears the warning. Stale evidence still shows an advisory installation warning with **Install anyway** available.
+- Live emulator validation: all six SWI165-supported apps remained grouped during a real network disconnect and recovered after reconnecting. Initial refresh of 34 projects took 17.6 seconds on the test connection.
 
 Update through Updates → Check now, or install the car APK from this release.

@@ -29,7 +29,7 @@ present when browsing the saved feed offline.
   compatibility tables and stable release notes are fetched live from GitHub;
   there is no bundled compatibility list. Tap a label for the evidence and fetch time.
 - Ambiguous mentions, individual feature fixes and unavailable evidence remain
-  unverified. Refresh rechecks upstream text; saved evidence expires after 24 hours.
+  unverified. Refresh rechecks upstream text; saved evidence is labelled as stale after 24 hours.
   See [how compatibility works](COMPATIBILITY.md).
 - Automatic SWI detection with a visible manual override. Compatibility is
   advisory: unverified or incompatible apps show **Install anyway**, not a block.
@@ -128,13 +128,14 @@ badge. Prereleases or other APK versions whose notes have not been checked remai
 unverified during installation.
 
 Refresh fetches up to three projects concurrently, shows progress as results arrive,
-and stops waiting after 75 seconds; unfinished projects become unverified. Network
+and stops waiting after 75 seconds; unfinished checks retain their last successful result with a warning. Network
 conditions affect the total time.
 
 After publishing your documentation, open MG4 Install, select the relevant SWI,
 and tap **Refresh**. Tap the app's compatibility label to inspect the source
 excerpt, URL and fetch time. Repeat for each firmware you document. Saved evidence
-expires after 24 hours; failed checks are marked unverified. **Install anyway**
+is labelled as saved after 24 hours. Failed checks show an amber last-known result
+and the refresh error; projects without a successful check remain unverified. **Install anyway**
 remains available after a warning.
 
 These instructions affect compatibility for projects already in the catalog;

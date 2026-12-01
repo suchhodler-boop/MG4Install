@@ -63,3 +63,11 @@ All task emulator files and bounded logs are kept in the project scratch directo
 - Three concurrent fetches update progress incrementally; selected-firmware parsing happens on background workers. Refresh waits at most 75 seconds and marks unfinished entries unverified. Outstanding futures are cancelled and the executor is shut down when the activity is destroyed.
 - Parser suite, 46 firmware/context/ranking checks and 42 updater/feed checks passed. Negative cases cover planned or uncertain capabilities, missing adaptive context, changelog-only mentions, absent family members, reordered restrictions and conflicting negative claims. Car and emulator APK signature verification passed.
 - Existing live checks for SWI69/SWI133, saved evidence serialization and real offline refresh also passed. Emulator results establish catalog behavior, not vehicle functionality. Timing depends on connection and upstream service availability.
+
+## Version 1.5.2 — refresh failures separate from compatibility (2 December 2026)
+
+- Passed 49 firmware/parser/ranking checks, the feed parser suite and 42 updater/feed checks. Cached positive and negative verdicts survive failure; absent evidence remains unverified; successful upstream removal still replaces previous support.
+- Passed 53 live Android emulator checks with actual GitHub README/release text. Initial refresh captured 34 repositories in 17,641 ms. EVTasker and HVAC-Clima-MG4 appeared in the first SWI165 group in all three sort modes; SWI69 and SWI133 grouping also passed.
+- Disabled emulator Wi-Fi and mobile data, refreshed the full catalog, and verified all six SWI165-supported projects retained their previous verdict. Verified saved timestamps, error labels, cache round-trip and advisory APK warning. Re-enabled networking and refreshed all projects; all six recovered fresh evidence and cleared stale warnings.
+- Visually inspected offline and recovery screenshots at 1920x720: six-item group retained, amber last-known labels readable without clipping, fresh labels green after recovery.
+- Signed emulator and car APKs built successfully; car APK v2 signature verified. Emulator scratch and logs remained on E:, below the 10 MiB log limit. This validates refresh behavior, not the cause of the original car incident or physical-car functionality.

@@ -43,12 +43,15 @@ public class RankFirmwareTest {
   Compatibility.put(new Compatibility.Entry(app,"readme","release","v1",list,"This app is not supported on SWI165.",now,""));
   check(Compatibility.project(app,165,null)==2,"release restriction overrides README");
   Compatibility.put(new Compatibility.Entry(app,"readme","release","v1",list,"| SWI165 | Unknown |",now,""));check(Compatibility.project(app,165,null)==1,"release uncertainty overrides README");
-  Compatibility.put(new Compatibility.Entry(app,"readme","release","v1",list,"",now-Compatibility.MAX_AGE-1,""));check(Compatibility.project(app,165,null)==1,"stale cache");
-  Compatibility.put(new Compatibility.Entry(app,"readme","release","v1",list,"",now,"network failed"));check(Compatibility.project(app,165,null)==1,"failed refresh");
+  Compatibility.put(new Compatibility.Entry(app,"readme","release","v1",list,"",now-Compatibility.MAX_AGE-1,""));check(Compatibility.project(app,165,null)==0&&Compatibility.projectLabel(app,165).contains("saved result")&&Compatibility.asset(app,165,"v1",1)==1,"stale catalog retained but APK warns");
+  Compatibility.put(new Compatibility.Entry(app,"readme","release","v1",list,"",now,"network failed"));check(Compatibility.project(app,165,null)==0&&Compatibility.projectLabel(app,165).contains("refresh failed")&&Compatibility.asset(app,165,"v1",1)==1,"failed refresh keeps result with warning");
   Compatibility.put(new Compatibility.Entry(app,"readme","release","v1",list,"",now,""));
   Map<String,Ranking.Stats> stats=new HashMap<>();Ranking.Stats popular=new Ranking.Stats();popular.downloads=1000000;stats.put("test/unknown",popular);
   for(int mode=0;mode<3;mode++){List<FeedParser.Repo> repos=new ArrayList<>(Arrays.asList(new FeedParser.Repo("test/unknown",""),new FeedParser.Repo(app,"")));repos.sort(Ranking.order(stats,mode,165,now));check(repos.get(0).slug.equals(app),"compatibility precedes popularity sort "+mode);}
   Compatibility.put(new Compatibility.Entry(app,"readme","release","v2","Support documentation removed.","",now,""));check(Compatibility.project(app,165,null)==1,"Removed upstream support does not persist");
+  Compatibility.put(new Compatibility.Entry(app,"readme","release","v2","This app is not supported on SWI165.","",now,"network failed"));check(Compatibility.project(app,165,null)==2,"failed refresh preserves negative evidence too");
+  Compatibility.put(new Compatibility.Entry(app,"readme","release","","","",0,"network failed"));check(Compatibility.project(app,165,null)==1&&Compatibility.projectLabel(app,165).equals("Couldn't refresh compatibility"),"no cached evidence has distinct unavailable label");
+  Compatibility.put(new Compatibility.Entry(app,"readme","release","v3",list,"",now,""));check(!Compatibility.stale(Compatibility.get(app))&&!Compatibility.projectLabel(app,165).contains("Last known"),"successful refresh clears stale indicator");
   Compatibility.clear();System.out.println(checks+" live-evidence parser, firmware and ranking checks passed");
  }
 }
