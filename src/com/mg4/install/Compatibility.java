@@ -54,9 +54,12 @@ public final class Compatibility {
    if(exclusive&&!fws.isEmpty()&&!selected){no=true;noQuote=line;}
    if(!bullet&&!table&&!lower.endsWith(":"))list=false;
   }
+  Verdict contextual=CompatibilityContext.parse(text,fw,url);
   if(no)return new Verdict(UNSUPPORTED,noQuote,url);
+  if(contextual!=null&&contextual.state!=CONFIRMED)return contextual;
   if(unknown)return new Verdict(UNVERIFIED,unknownQuote,url);
   if(yes)return new Verdict(CONFIRMED,yesQuote,url);
+  if(contextual!=null)return contextual;
   return new Verdict(UNVERIFIED,"No unambiguous support statement found for SWI"+fw+". Mentions of fixes or individual features are not treated as full-app support.",url);
  }
  public static Verdict verdict(Entry e,int fw){

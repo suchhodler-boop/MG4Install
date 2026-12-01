@@ -1,10 +1,8 @@
-# MG4 Install 1.5.0
+# MG4 Install 1.5.1
 
-- Replaced the bundled SWI165 compatibility list with live GitHub README and stable-release-note checks for the detected or selected SWI firmware.
-- Added firmware-specific grouping and evidence dialogs showing the source excerpt, URL and fetch time.
-- Explicit support lists and compatibility tables are recognised; ambiguous text stays unverified. Install anyway remains available.
-- Refresh fetches new evidence. Cached text expires after 24 hours, and failed checks become unverified.
-- Added a public release-page fallback for GitHub API limits; saved download counts are retained.
-- Firmware detection now accepts other two- and three-digit SWI/DBI generations, with SWI167 added to manual selections.
+- Recognises firmware-family installation tables, labelled compatibility columns in different orders, and firmware-adaptive apps' documented capabilities.
+- Live emulator validation confirmed EVTasker and HVAC-Clima-MG4 in the SWI165 supported group in all three sort modes. All 34 projects refreshed in 24.5 seconds end-to-end on the test connection.
+- Evidence retains feature, hardware, diagnostic and on-car-testing limitations. Ambiguous or negative claims still take precedence; there are no per-project compatibility exceptions.
+- Refresh checks three projects concurrently, parses on background workers, shows progress and elapsed time, and stops waiting after 75 seconds. Unfinished checks remain unverified.
 
 Update through Updates → Check now, or install the car APK from this release.

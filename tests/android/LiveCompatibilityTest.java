@@ -25,20 +25,28 @@ public class LiveCompatibilityTest extends Instrumentation {
   started=System.currentTimeMillis();activity=startActivitySync(new Intent().setClassName(getTargetContext().getPackageName(),"com.mg4.install.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
   boolean complete=false;
   for(int i=0;i<180;i++){Thread.sleep(1000);final boolean[] done={false};runOnMainSync(()->{try{done[0]=!(Boolean)field("loading")&&!(Boolean)field("metricsLoading");}catch(Exception ignored){}});if(done[0]){complete=true;break;}}
-  check(complete,"Live catalog refresh completed within three minutes");
+  check(complete,"Live catalog refresh completed");
+  long refreshMillis=System.currentTimeMillis()-started;check(refreshMillis<60000,"Fresh catalog refresh under 60 seconds: "+refreshMillis+"ms");
   JSONArray captured=new JSONArray();List<FeedParser.Repo> repos=(List<FeedParser.Repo>)field("repos");
   for(FeedParser.Repo repo:repos)captured.put(LiveCompatibility.encode(Compatibility.get(repo.slug)));
   try(java.io.FileOutputStream f=new java.io.FileOutputStream(new java.io.File(getTargetContext().getExternalFilesDir(null),"live-evidence.json"))){f.write(captured.toString(2).getBytes("UTF-8"));}
   String zorst="suchhodler-boop/MG4Zorst",control="SliDeeN/MG4Control";
-  for(String slug:Arrays.asList(zorst,control,"Skittle6938/MG4Dash")){
+  for(String slug:Arrays.asList(zorst,control,"Skittle6938/MG4Dash","malys/EVTasker","ernestomicco2026-cell/HVAC-Clima-MG4")){
    Compatibility.Entry e=Compatibility.get(slug);check(e.checked>=started&&e.error.isEmpty(),"Fetched README and releases live: "+slug+" "+e.error);check(!e.readmeText.isEmpty()&&!e.tag.isEmpty(),"Real README and stable release: "+slug);
   }
   check(Compatibility.project(zorst,165,null)==0,"Live MG4Zorst SWI165 support");check(Compatibility.project(zorst,69,null)==0,"Live MG4Zorst SWI69 support");check(Compatibility.project(zorst,133,null)==1,"MG4Zorst does not claim SWI133");
   check(Compatibility.project(control,165,null)==0&&Compatibility.project(control,133,null)==0,"MG4Control live compatibility table");
+  check(Compatibility.project("malys/EVTasker",165,null)==0,"REQUIRED: live EVTasker SWI165 support");
+  check(Compatibility.project("ernestomicco2026-cell/HVAC-Clima-MG4",165,null)==0,"REQUIRED: live HVAC-Clima-MG4 SWI165 support");
+  check(Compatibility.note("malys/EVTasker",165).contains("on-vehicle testing"),"EVTasker testing caveat retained");
+  check(Compatibility.note("ernestomicco2026-cell/HVAC-Clima-MG4",165).contains("SWI165"),"Explicit family member is quoted");
   final Throwable[] error={null};
   for(int fw:new int[]{165,69,133}){
-   runOnMainSync(()->{try{set("firmware",fw);((TextView)field("firmwareButton")).setText("SWI"+fw+" · manual");for(int mode=0;mode<3;mode++){set("sortMode",mode);invoke("render",new Class[]{});LinearLayout rows=(LinearLayout)field("rows");check(((TextView)rows.getChildAt(0)).getText().toString().startsWith(Compatibility.section(0,fw)),"Firmware-specific top group SWI"+fw+" sort "+mode);}set("sortMode",0);invoke("render",new Class[]{});}catch(Throwable e){error[0]=e;}});
+   runOnMainSync(()->{try{set("firmware",fw);((TextView)field("firmwareButton")).setText("SWI"+fw+" · manual");for(int mode=0;mode<3;mode++){set("sortMode",mode);invoke("render",new Class[]{});LinearLayout rows=(LinearLayout)field("rows");check(((TextView)rows.getChildAt(0)).getText().toString().startsWith(Compatibility.section(0,fw)),"Firmware-specific top group SWI"+fw+" sort "+mode);
+     if(fw==165){StringBuilder group=new StringBuilder();for(int j=1;j<rows.getChildCount()&&!(rows.getChildAt(j) instanceof TextView);j++)group.append(text(rows.getChildAt(j)));check(group.toString().contains("EVTasker")&&group.toString().contains("HVAC-Clima-MG4"),"REQUIRED: both requested cards in first SWI165 group, sort "+mode);}}set("sortMode",0);invoke("render",new Class[]{});}catch(Throwable e){error[0]=e;}});
    waitForIdleSync();if(error[0]!=null)throw new Exception(error[0]);screenshot("live-swi"+fw+".png");
+   if(fw==165){runOnMainSync(()->{try{((ScrollView)((View)field("rows")).getParent()).scrollTo(0,280);}catch(Exception e){error[0]=e;}});waitForIdleSync();screenshot("live-swi165-second-row.png");runOnMainSync(()->{try{((ScrollView)((View)field("rows")).getParent()).scrollTo(0,0);}catch(Exception e){error[0]=e;}});}
+
   }
   Compatibility.Entry live=Compatibility.get(zorst);
   Compatibility.Entry cached=LiveCompatibility.decode(LiveCompatibility.encode(live));check(cached.readmeText.equals(live.readmeText)&&Compatibility.verdict(cached,69).state==0,"Fetched evidence survives cache round trip");
@@ -51,6 +59,6 @@ public class LiveCompatibilityTest extends Instrumentation {
   for(int i=0;i<60;i++){Thread.sleep(1000);final boolean[] done={false};runOnMainSync(()->{try{done[0]=!(Boolean)field("metricsLoading");}catch(Exception ignored){}});if(done[0])break;}
   check(Compatibility.project(zorst,165,null)==1&&Compatibility.get(zorst).error.startsWith("Live check failed:"),"Real offline refresh marks previous support unverified");
   screenshot("live-offline.png");
-  result.putString("stream","PASS: "+checks+" live GitHub / multi-firmware emulator checks. Captured "+repos.size()+" repositories.\n");finish(-1,result);
+  result.putString("stream","PASS: "+checks+" live GitHub / multi-firmware emulator checks. Captured "+repos.size()+" repositories in "+refreshMillis+"ms. EVTasker and HVAC-Clima-MG4 confirmed in the first SWI165 group.\n");finish(-1,result);
  }catch(Throwable e){result.putString("stream","FAIL: "+e);finish(1,result);}finally{try{getUiAutomation().executeShellCommand("svc wifi enable").close();getUiAutomation().executeShellCommand("svc data enable").close();}catch(Exception ignored){}}}
 }

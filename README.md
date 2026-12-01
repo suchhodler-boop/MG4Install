@@ -54,7 +54,9 @@ You do not need an MG4 Install-specific metadata file or API integration.
 ### Recommended README format
 
 Add a **Compatibility** section to your default-branch `README.md`. Use a Markdown
-table with the firmware in the **first column** and its status in the **second**.
+table with the firmware in the **first column** and its status in the **second**
+for the simplest format. The parser also recognises labelled `Firmware` and
+`Status` / `Support` columns in a different order.
 Keep one firmware per row and write the full identifier, such as `SWI165`.
 
 The following is an illustrative template, **not a claim about your app**. Replace
@@ -93,10 +95,14 @@ Support is confirmed for:
 
 - State **whole-app support** separately from individual feature support.
   “Fixed SWI165 telemetry” or “Seat heating works on SWI165” does not establish
-  that the app as a whole supports that firmware.
+  that the app as a whole supports that firmware. A firmware-compatibility section
+  that explicitly describes one APK adapting to the car and filtering supported
+  capabilities can establish documented support with feature limitations; the
+  evidence display retains those capabilities and diagnostic/testing caveats.
 - Describe required hardware, vehicle trim, firmware build/revision, signing,
   vendor services, APK variants and feature limitations in the notes. The parser
-  uses the first two table columns for the verdict; it does **not** automatically
+  locates labelled firmware/status columns (or uses the first two columns for
+  simple tables); it does **not** automatically
   validate these additional requirements. If a restriction makes whole-app support
   uncertain, put `Unverified` in the status column rather than hiding it in Notes.
 - Only claim support you can substantiate. A green badge means **documented
@@ -105,6 +111,11 @@ Support is confirmed for:
   documents, code blocks, HTML comments, repository names and APK filenames are
   not substitutes. English status words in the format above are the most reliable;
   unfamiliar wording or languages may remain unverified.
+
+Installation tables are also recognised when the surrounding section explicitly
+says a single APK covers the listed vehicles. Firmware-family members must be
+named: “SWI68 (including SWI165)” can establish SWI165 support; SWI68 alone cannot.
+This recognises a documented installation target, not on-car test certification.
 
 ### Release changes and checking the result
 
@@ -115,6 +126,10 @@ claims; older contradictory text in either checked source can therefore prevent
 promotion to the supported group. Do not remove genuine limitations to obtain a
 badge. Prereleases or other APK versions whose notes have not been checked remain
 unverified during installation.
+
+Refresh fetches up to three projects concurrently, shows progress as results arrive,
+and stops waiting after 75 seconds; unfinished projects become unverified. Network
+conditions affect the total time.
 
 After publishing your documentation, open MG4 Install, select the relevant SWI,
 and tap **Refresh**. Tap the app's compatibility label to inspect the source
@@ -128,7 +143,7 @@ See [how live compatibility works](COMPATIBILITY.md) for the parser's scope.
 
 ## Install and use
 
-Install `MG4-Install-1.5.0-car.apk` once on the head unit. Use while parked.
+Install `MG4-Install-1.5.1-car.apk` once on the head unit. Use while parked.
 Tap **Install**, choose a variant if more than one exists, then continue through
 the compatibility warning. The app downloads, checks and submits the APK to
 Android’s PackageInstaller. Download/installation failures are displayed.

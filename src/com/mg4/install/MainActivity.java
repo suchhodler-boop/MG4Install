@@ -19,6 +19,7 @@ public class MainActivity extends Activity {
     static final int BG=0xff0a0c0f,PANEL=0xff16191f,PANEL2=0xff1e222a,TEXT=0xfff0f4f6,MUTED=0xff949ea8,ACCENT=0xff45d5a6;
     final ExecutorService worker=Executors.newSingleThreadExecutor();
     final ExecutorService metricsWorker=Executors.newSingleThreadExecutor();
+    final ExecutorService evidenceWorkers=Executors.newFixedThreadPool(3);
     final Map<String,Ranking.Stats> stats=new HashMap<>();
     boolean metricsLoading=false; int sortMode=0,firmware=0; String detected="";TextView sortButton,firmwareButton,updateButton; boolean checkingUpdate=false,visible=false; SelfUpdater.Release availableUpdate;
     final List<FeedParser.Repo> repos=new ArrayList<>();
@@ -57,7 +58,7 @@ public class MainActivity extends Activity {
         super.onWindowFocusChanged(focused);
         if(focused){setDockVisible(false);applyFullscreen();}
     }
-    public void onDestroy(){if(projectReader!=null)projectReader.dismiss();unregisterReceiver(updates);worker.shutdownNow();metricsWorker.shutdownNow();super.onDestroy();}
+    public void onDestroy(){if(projectReader!=null)projectReader.dismiss();unregisterReceiver(updates);worker.shutdownNow();metricsWorker.shutdownNow();evidenceWorkers.shutdownNow();super.onDestroy();}
     void build(){
         root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(28),dp(20),dp(28),dp(14));root.setBackgroundColor(BG);setContentView(root);
         LinearLayout header=horizontal();
@@ -194,22 +195,45 @@ public class MainActivity extends Activity {
     }
     void readStats(){try{JSONObject saved=new JSONObject(getSharedPreferences("popularity",0).getString("data","{}"));Iterator<String> keys=saved.keys();while(keys.hasNext()){String key=keys.next();stats.put(key,Popularity.decode(saved.getJSONObject(key)));}}catch(Exception ignored){}}
     void readEvidence(){Compatibility.clear();try{JSONArray data=new JSONArray(getSharedPreferences("compatibility_live",0).getString("data","[]"));for(int i=0;i<data.length();i++)Compatibility.put(LiveCompatibility.decode(data.getJSONObject(i)));}catch(Exception ignored){}}
+    static final class EvidenceCheck {
+        final String slug;final LiveCompatibility.Result result;final Compatibility.Entry evidence;
+        EvidenceCheck(String s,LiveCompatibility.Result r,Compatibility.Entry e){slug=s;result=r;evidence=e;}
+    }
     void loadStats(List<FeedParser.Repo> snapshot){
-        if(metricsLoading)return;metricsLoading=true;LiveCompatibility.apiLimited=false;sync.setText("Checking GitHub compatibility · 0 / "+snapshot.size());
+        if(metricsLoading)return;metricsLoading=true;LiveCompatibility.apiLimited=false;
+        final int selectedFirmware=firmware;final long began=android.os.SystemClock.elapsedRealtime();
+        sync.setText("Checking GitHub compatibility · 0 / "+snapshot.size());
         metricsWorker.execute(()->{
-            int done=0,errors=0;JSONArray evidence=new JSONArray();
-            for(FeedParser.Repo r:snapshot){
-                if(Thread.currentThread().isInterrupted())break;
-                LiveCompatibility.Result result=null;String failure="";
-                try{result=LiveCompatibility.fetch(r.slug);}
-                catch(Exception e){errors++;failure=e.getMessage()==null?"Unable to fetch GitHub evidence":e.getMessage();}
-                final LiveCompatibility.Result fresh=result;final String error=failure;final int progress=++done;
-                Compatibility.Entry old=Compatibility.get(r.slug);final Compatibility.Entry next=fresh!=null?fresh.evidence:new Compatibility.Entry(r.slug,old.readme,old.release,old.tag,old.readmeText,old.releaseText,old.checked,"Live check failed: "+error);
-                try{evidence.put(LiveCompatibility.encode(next));}catch(Exception ignored){}
-                runOnUiThread(()->{if(isDestroyed())return;Compatibility.put(next);if(fresh!=null&&fresh.stats!=null)stats.put(r.slug,fresh.stats);render();sync.setText("Checking GitHub compatibility · "+progress+" / "+snapshot.size());});
-            }
-            getSharedPreferences("compatibility_live",0).edit().putString("data",evidence.toString()).apply();
-            final int failed=errors;runOnUiThread(()->{metricsLoading=false;if(isDestroyed())return;try{JSONObject saved=new JSONObject();for(Map.Entry<String,Ranking.Stats> e:stats.entrySet())saved.put(e.getKey(),Popularity.encode(e.getValue()));getSharedPreferences("popularity",0).edit().putString("data",saved.toString()).apply();}catch(Exception ignored){}render();sync.setText(failed==0?(LiveCompatibility.apiLimited?"GitHub compatibility checked · saved download counts":"GitHub compatibility and downloads · checked just now"):"GitHub check complete · "+failed+" unavailable, marked unverified");});
+            CompletionService<EvidenceCheck> completed=new ExecutorCompletionService<>(evidenceWorkers);
+            List<Future<EvidenceCheck>> tasks=new ArrayList<>();Map<String,Compatibility.Entry> pending=new LinkedHashMap<>();JSONArray savedEvidence=new JSONArray();
+            int done=0,errors=0;
+            try{
+                for(FeedParser.Repo repo:snapshot){
+                    final Compatibility.Entry old=Compatibility.get(repo.slug);pending.put(repo.slug,old);
+                    tasks.add(completed.submit(()->{
+                        LiveCompatibility.Result result=null;Compatibility.Entry next;
+                        try{result=LiveCompatibility.fetch(repo.slug);next=result.evidence;Compatibility.verdict(next,selectedFirmware);}
+                        catch(Exception e){next=new Compatibility.Entry(repo.slug,old.readme,old.release,old.tag,old.readmeText,old.releaseText,old.checked,"Live check failed: "+(e.getMessage()==null?"Unable to fetch GitHub evidence":e.getMessage()));}
+                        return new EvidenceCheck(repo.slug,result,next);
+                    }));
+                }
+                while(!pending.isEmpty()){
+                    long remaining=75000-(android.os.SystemClock.elapsedRealtime()-began);if(remaining<=0)break;
+                    Future<EvidenceCheck> ready=completed.poll(remaining,TimeUnit.MILLISECONDS);if(ready==null)break;
+                    EvidenceCheck check=ready.get();pending.remove(check.slug);if(!check.evidence.error.isEmpty())errors++;
+                    savedEvidence.put(LiveCompatibility.encode(check.evidence));final int progress=++done;
+                    runOnUiThread(()->{if(isDestroyed())return;Compatibility.put(check.evidence);if(check.result!=null&&check.result.stats!=null)stats.put(check.slug,check.result.stats);render();sync.setText("Checking GitHub compatibility · "+progress+" / "+snapshot.size());});
+                }
+                for(Map.Entry<String,Compatibility.Entry> unfinished:pending.entrySet()){
+                    Compatibility.Entry old=unfinished.getValue();final Compatibility.Entry next=new Compatibility.Entry(unfinished.getKey(),old.readme,old.release,old.tag,old.readmeText,old.releaseText,old.checked,"Live check timed out. Refresh to try again.");
+                    errors++;savedEvidence.put(LiveCompatibility.encode(next));runOnUiThread(()->{if(!isDestroyed())Compatibility.put(next);});
+                }
+                getSharedPreferences("compatibility_live",0).edit().putString("data",savedEvidence.toString()).apply();
+                final int failed=errors;final long seconds=(android.os.SystemClock.elapsedRealtime()-began)/1000;
+                runOnUiThread(()->{metricsLoading=false;if(isDestroyed())return;try{JSONObject saved=new JSONObject();for(Map.Entry<String,Ranking.Stats> e:stats.entrySet())saved.put(e.getKey(),Popularity.encode(e.getValue()));getSharedPreferences("popularity",0).edit().putString("data",saved.toString()).apply();}catch(Exception ignored){}render();sync.setText("GitHub check · "+seconds+"s · "+(failed==0?(LiveCompatibility.apiLimited?"complete; saved download counts":"complete"):failed+" unavailable, marked unverified"));});
+            }catch(InterruptedException cancelled){Thread.currentThread().interrupt();}
+            catch(Exception failure){runOnUiThread(()->{metricsLoading=false;if(!isDestroyed())sync.setText("Compatibility refresh interrupted · tap Refresh to retry");});}
+            finally{for(Future<EvidenceCheck> task:tasks)if(!task.isDone())task.cancel(true);}
         });
     }
     void checkForUpdates(boolean manual){

@@ -19,6 +19,23 @@ public class RankFirmwareTest {
   check(parse("<!-- This app supports SWI165. -->",165)==1,"ignore comments");
   check(parse("This app should work on SWI165.",165)==1,"speculation");
   check(parse("| SWI165 | Compatible |\n| SWI165 | Unknown |",165)==1,"conflicting uncertainty");
+
+  String family="## Which version should I install?\nThere is one APK for every MG4.\n| Software dell'auto | Auto | Note |\n|---|---|---|\n| SWI68 (including SWI165, SWI167) | MG4 | Requires factory hardware |";
+  check(parse(family,165)==0&&parse(family,167)==0,"explicit firmware-family members in install table");
+  check(parse(family,69)==1,"no inference for absent family member");
+  check(parse(family.replace("There is one APK for every MG4.","Possible future hardware targets."),165)==1,"hardware table alone not support");
+  check(parse(family.replace("Requires factory hardware","Planned, untested"),165)==1,"uncertain family table");
+  check(parse("## Compatibility\n| Notes | Firmware | Status |\n|---|---|---|\n| Requires hardware | SWI165 | Supported |",165)==0,"table header locates status and firmware");
+  check(parse("## Compatibility\n| Status | Firmware |\n|---|---|\n| Not supported | SWI165 |",165)==2,"reordered restriction");
+  String adaptive="## Firmware compatibility\nThe runtime filter offers entries supported on the connected car. One APK adapts to the car.\nThe matrix is not from on-vehicle testing; use Diagnostic.\n- Climate, charging, radio and calls — SWI68 and SWI165. They use vendor services.\n  Diagnostic confirms which services respond.";
+  check(parse(adaptive,165)==0,"adaptive app capability support");
+  check(Compatibility.parse(adaptive,165,"readme").quote.contains("not from on-vehicle testing"),"preserve testing limitation");
+  check(parse(adaptive,69)==1,"no inference for other firmware");
+  check(parse(adaptive.replace("One APK adapts to the car.","Some features may work."),165)==1,"isolated feature mention not full context");
+  check(parse(adaptive.replace("— SWI68 and SWI165.","— SWI68 and SWI165, planned and untested."),165)==1,"planned capabilities not support");
+  check(parse(adaptive.replace("## Firmware compatibility","## Changelog"),165)==1,"changelog feature mention not support");
+  check(parse(adaptive+"\n| Firmware | Status |\n|---|---|\n| SWI165 | Not supported |",165)==2,"restriction overrides capability context");
+  check(parse(adaptive.replace("SWI68 and SWI165.","SWI68 (SWI165 lacks hardware)."),165)==1,"negative parenthetical is not supported scope");
   long now=System.currentTimeMillis();Compatibility.clear();String app="test/app";
   check(Compatibility.project("suchhodler-boop/MG4Zorst",165,null)==1,"no built-in project verdict");
   Compatibility.put(new Compatibility.Entry(app,"readme","release","v1",list,"",now,""));
