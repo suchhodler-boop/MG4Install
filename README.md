@@ -25,25 +25,28 @@ present when browsing the saved feed offline.
 
 - Live GitHub descriptions, stable APK releases and download counts; optional prereleases.
 - Search, recommended order, download-count order and recently-updated order.
-- Compatibility groups come first in every sort mode. SWI165 support is based
-  on reviewed README/release-note evidence, never names alone. Documented project
-  support remains grouped when a new release appears; individual unreviewed APKs
-  still show a warning. Evidence updates ship with MG4 Install, not live README parsing. See [the review](COMPATIBILITY.md).
+- Compatibility groups follow the detected or selected SWI. README support lists,
+  compatibility tables and stable release notes are fetched live from GitHub;
+  there is no bundled compatibility list. Tap a label for the evidence and fetch time.
+- Ambiguous mentions, individual feature fixes and unavailable evidence remain
+  unverified. Refresh rechecks upstream text; saved evidence expires after 24 hours.
+  See [how compatibility works](COMPATIBILITY.md).
 - Automatic SWI detection with a visible manual override. Compatibility is
   advisory: unverified or incompatible apps show **Install anyway**, not a block.
 - In-app README/release-note reader with immediate loading feedback, a single window, cancellation and retry; large dark dialogs.
 - APKs published directly in repositories are supported when no eligible
-  release APK exists. Reference projects retain their source information.
+  release APK exists. Projects without an APK retain their source information.
 
 GitHub’s public list HTML is parsed because public star-list membership is not
 available through its REST API. Layout changes or outages preserve the saved
 feed. Unauthenticated GitHub API rate limits apply. APK download counts cover
-up to 100 releases, include prereleases, and are cached for 12 hours. A `+`
+up to 100 releases and include prereleases. Saved counts are retained if the API
+is unavailable; compatibility can fall back to public GitHub release pages. A `+`
 marks a lower bound; downloads are not unique users or a compatibility rating.
 
 ## Install and use
 
-Install `MG4-Install-1.4.4-car.apk` once on the head unit. Use while parked.
+Install `MG4-Install-1.5.0-car.apk` once on the head unit. Use while parked.
 Tap **Install**, choose a variant if more than one exists, then continue through
 the compatibility warning. The app downloads, checks and submits the APK to
 Android’s PackageInstaller. Download/installation failures are displayed.

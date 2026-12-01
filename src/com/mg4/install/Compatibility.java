@@ -1,52 +1,81 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.mg4.install;
 import java.util.*;
-/** Curated project support and separately pinned APK evidence. Never infer support from names. */
+import java.util.concurrent.*;
+import java.util.regex.*;
+/** Compatibility comes only from fetched upstream text, never repository names or packaged verdicts. */
 public final class Compatibility {
- public static final int CONFIRMED=0, UNVERIFIED=1, UNSUPPORTED=2, REFERENCE=3;
+ public static final int CONFIRMED=0,UNVERIFIED=1,UNSUPPORTED=2,REFERENCE=3;
+ public static final long MAX_AGE=24*3600000L;
  public static final class Entry {
-  public final String slug,note,tag,readme,release; public final int state; public final long[] ids;
-  Entry(String s,int c,String n,String t,String m,String r,long[] a){slug=s;state=c;note=n;tag=t;readme=m;release=r;ids=a;}
+  public final String slug,readme,release,tag,readmeText,releaseText,error;public final long checked;
+  final Map<Integer,Verdict> parsed=new ConcurrentHashMap<>();
+  public Entry(String s,String m,String r,String t,String body,String notes,long time,String failure){slug=s;readme=m;release=r;tag=t;readmeText=body;releaseText=notes;checked=time;error=failure;}
  }
- static final Map<String,Entry> entries=new HashMap<>();
- static void add(Entry e){entries.put(e.slug.toLowerCase(Locale.ROOT),e);}
- static {
-  add(new Entry("andneg7/rivela360-mg4",UNVERIFIED,"Reviewed 1 Dec 2026: experimental camera app for compatible factory 360-camera hardware. README reports tests on SWI68 R67 and SWI133; other firmware, including SWI165, is unknown. Restore the stock 360 in Rivela settings before uninstalling or updating MG firmware. Newer builds require Include prerelease APKs.","v2.11-beta9","https://github.com/andneg7/rivela360-mg4/blob/main/README.md","https://github.com/andneg7/rivela360-mg4/releases",new long[]{729050550L}));
-  add(new Entry("suchhodler-boop/MG4Zorst",CONFIRMED,"Reviewed 1 Dec 2026: the project README explicitly confirms SWI165 and SWI69 support. Audio routing depends on head-unit hardware. This documents project support; no specific APK has been reviewed for this entry.","","https://github.com/suchhodler-boop/MG4Zorst/blob/main/README.md","https://github.com/suchhodler-boop/MG4Zorst/releases",new long[0]));
-  add(new Entry("suchhodler-boop/MG4WirelessADP",UNVERIFIED,"Requires a matching platform certificate and system UID. README reports owner testing but no specific SWI165 confirmation. Enabling ADB may interrupt Android Auto; authorise only trusted computers.","","https://github.com/suchhodler-boop/MG4WirelessADP/blob/main/README.md","https://github.com/suchhodler-boop/MG4WirelessADP/releases",new long[0]));
-
-  add(new Entry("Skittle6938/winclose",1,"Documented tests cover SWI69 and several other revisions, but not SWI165. Window APIs vary by firmware revision.","v1.2.0","https://github.com/Skittle6938/winclose/blob/HEAD/README.md","https://github.com/Skittle6938/winclose/releases/tag/v1.2.0",new long[]{473826457L}));
-  add(new Entry("Skittle6938/MG4-Radio-DABplus-Fix",1,"Legacy radio fix; successor is MG4Radio. Requires a compatible stock Radio_eh32_ll package; no SWI165 confirmation.","","https://github.com/Skittle6938/MG4-Radio-DABplus-Fix/blob/HEAD/README.md","https://github.com/Skittle6938/MG4-Radio-DABplus-Fix/releases",new long[]{}));
-  add(new Entry("SliDeeN/MG4Control",0,"Project README rechecked 1 Dec 2026. README explicitly lists SWI165 as compatible; v2.5.0 introduced SWI165 support. Available features depend on vehicle equipment and vendor services.","v2.6.10","https://github.com/SliDeeN/MG4Control/blob/HEAD/README.md","https://github.com/SliDeeN/MG4Control/releases/tag/v2.6.10",new long[]{699329192L,699329191L}));
-  add(new Entry("merthankaraman/DriveHub_Dort",1,"README and release notes do not confirm SWI165. Vehicle integrations and platform signing require verification.","v0.23","https://github.com/merthankaraman/DriveHub_Dort/blob/HEAD/README.md","https://github.com/merthankaraman/DriveHub_Dort/releases/tag/v0.23",new long[]{739168925L}));
-  add(new Entry("jamakr4/MG4-HVAC-Overlay-Launcher",1,"Requires the stock SystemUI IPageService climate interface. No SWI165 confirmation.","v1.0","https://github.com/jamakr4/MG4-HVAC-Overlay-Launcher/blob/HEAD/README.md","https://github.com/jamakr4/MG4-HVAC-Overlay-Launcher/releases/tag/v1.0",new long[]{430959149L}));
-  add(new Entry("lkernan/ABRP_Uploader",1,"MG4 EH32 integration is described, but no SWI165 confirmation or published releases.","","https://github.com/lkernan/ABRP_Uploader/blob/HEAD/README.md","https://github.com/lkernan/ABRP_Uploader/releases",new long[]{}));
-  add(new Entry("lkernan/ADBUtil",1,"Documented for SE/Excite 2022–2025 with USB OTG. No SWI165 confirmation.","","https://github.com/lkernan/ADBUtil/blob/HEAD/README.md","https://github.com/lkernan/ADBUtil/releases",new long[]{}));
-  add(new Entry("lkernan/CarMediaPlayer",1,"Author describes an Excite 51 media-player replacement. No SWI165 confirmation or published releases.","","https://github.com/lkernan/CarMediaPlayer/blob/HEAD/README.md","https://github.com/lkernan/CarMediaPlayer/releases",new long[]{}));
-  add(new Entry("adammcdonagh/MG4-Custom-Launcher",1,"README reports testing on Trophy SWI68 R67 only. This is not evidence of SWI165 support.","v0.1","https://github.com/adammcdonagh/MG4-Custom-Launcher/blob/HEAD/README.md","https://github.com/adammcdonagh/MG4-Custom-Launcher/releases/tag/v0.1",new long[]{346898627L}));
-  add(new Entry("paswotz/mg4-headunit-ui-switch",1,"README restricts use to MG4 SE / EU Standard models. No SWI165 confirmation; check trim as well as firmware.","v105","https://github.com/paswotz/mg4-headunit-ui-switch/blob/HEAD/README.md","https://github.com/paswotz/mg4-headunit-ui-switch/releases/tag/v105",new long[]{452050066L}));
-  add(new Entry("jamakr4/MG4-360-Camera-App",1,"Requires compatible factory 360-camera hardware. Firmware upgrade instructions are not SWI165 support evidence.","v0.8.14","https://github.com/jamakr4/MG4-360-Camera-App/blob/HEAD/README.md","https://github.com/jamakr4/MG4-360-Camera-App/releases/tag/v0.8.14",new long[]{727606759L}));
-  add(new Entry("Tommasov/MG4_Swipe",1,"README and all release notes contain no explicit SWI165 confirmation. Check signing and accessibility requirements.","1.5","https://github.com/Tommasov/MG4_Swipe/blob/HEAD/README.md","https://github.com/Tommasov/MG4_Swipe/releases/tag/1.5",new long[]{574728398L}));
-  add(new Entry("frasertag/MG4-HVACFloat",1,"README and release notes describe HVAC features without confirming SWI165.","v0.5.4","https://github.com/frasertag/MG4-HVACFloat/blob/HEAD/README.md","https://github.com/frasertag/MG4-HVACFloat/releases/tag/v0.5.4",new long[]{445408801L}));
-  add(new Entry("jamakr4/MG4-Dashcam-Trigger",1,"Companion to a compatible 360-camera app; camera-app compatibility must be established first. No SWI165 confirmation.","v1.0","https://github.com/jamakr4/MG4-Dashcam-Trigger/blob/HEAD/README.md","https://github.com/jamakr4/MG4-Dashcam-Trigger/releases/tag/v1.0",new long[]{451290690L}));
-  add(new Entry("jamakr4/Diagnostic-for-MG4",3,"Diagnostic trouble-code JSON/reference project, not a head-unit APK.","","https://github.com/jamakr4/Diagnostic-for-MG4/blob/HEAD/README.md","https://github.com/jamakr4/Diagnostic-for-MG4/releases",new long[]{}));
-  add(new Entry("malys/EVTasker",0,"Project README rechecked 1 Dec 2026. README explicitly supports SWI165 climate, charging, radio/calls and equipped heating features. Runtime diagnostics determine actual available bindings; not every action is supported.","v2.18.4","https://github.com/malys/EVTasker/blob/HEAD/README.md","https://github.com/malys/EVTasker/releases/tag/v2.18.4",new long[]{727149289L}));
-  add(new Entry("MG-EV-Hackers/Open-Vehicle-Monitoring-System-3-MGEV",3,"OVMS firmware/hardware project, not a head-unit APK. Linked Android clients are separate projects.","","https://github.com/MG-EV-Hackers/Open-Vehicle-Monitoring-System-3-MGEV/blob/HEAD/README.md","https://github.com/MG-EV-Hackers/Open-Vehicle-Monitoring-System-3-MGEV/releases",new long[]{}));
-  add(new Entry("X-Ryl669/MG4-Custom-Launcher",1,"README reports testing on Trophy SWI68 R67 only. No SWI165 confirmation.","v1.0.0","https://github.com/X-Ryl669/MG4-Custom-Launcher/blob/HEAD/README.md","https://github.com/X-Ryl669/MG4-Custom-Launcher/releases/tag/v1.0.0",new long[]{550755501L}));
-  add(new Entry("fatihdonmezdev/DiPlay-MG4",1,"Tested target is SWI69; other firmware is untested. SWI165 telemetry fixes do not confirm complete CarPlay/Android Auto compatibility.","v0.2.9-mg4.62","https://github.com/fatihdonmezdev/DiPlay-MG4/blob/HEAD/README.md","https://github.com/fatihdonmezdev/DiPlay-MG4/releases/tag/v0.2.9-mg4.62",new long[]{731309422L}));
-  add(new Entry("Skittle6938/MG4-AndroidAuto-BootFix",1,"Author compatibility table explicitly marks SWI165 unknown because of its different software base.","v1.3.0","https://github.com/Skittle6938/MG4-AndroidAuto-BootFix/blob/HEAD/README.md","https://github.com/Skittle6938/MG4-AndroidAuto-BootFix/releases/tag/v1.3.0",new long[]{631227157L}));
-  add(new Entry("ernestomicco2026-cell/mg4-taskmanager",1,"SWI68-specific accessibility instructions are documented, but no SWI165 confirmation.","v1.3","https://github.com/ernestomicco2026-cell/mg4-taskmanager/blob/HEAD/README.md","https://github.com/ernestomicco2026-cell/mg4-taskmanager/releases/tag/v1.3",new long[]{679578001L,679578004L}));
-  add(new Entry("ernestomicco2026-cell/Mg4-Launcher-SWI68",2,"README explicitly says this edition works ONLY with SWI68 SAIC 1.0+ and must not be installed on other firmware.","v1.0.3","https://github.com/ernestomicco2026-cell/Mg4-Launcher-SWI68/blob/HEAD/README.md","https://github.com/ernestomicco2026-cell/Mg4-Launcher-SWI68/releases/tag/v1.0.3",new long[]{724200901L}));
-  add(new Entry("ernestomicco2026-cell/Mg4-Launcher-SWI69",2,"README explicitly limits this edition to SWI69 Color Radio; firmware-specific editions are not interchangeable.","v0.4.3","https://github.com/ernestomicco2026-cell/Mg4-Launcher-SWI69/blob/HEAD/README.md","https://github.com/ernestomicco2026-cell/Mg4-Launcher-SWI69/releases/tag/v0.4.3",new long[]{724265132L}));
-  add(new Entry("Skittle6938/MG4Dash",0,"Project README rechecked 1 Dec 2026. SWI165 support is beta and user-tested: climate, charging/limit, cable lock and Keep climate on are confirmed in the README. v1.7.3 includes older-firmware climate fixes; this does not confirm every feature or the separate radio add-on.","v1.7.3","https://github.com/Skittle6938/MG4Dash/blob/HEAD/README.md","https://github.com/Skittle6938/MG4Dash/releases/tag/v1.7.3",new long[]{752176227L}));
-  add(new Entry("Tommasov/MG4_Simple_Launcher",1,"README and release history do not explicitly confirm SWI165.","1.7","https://github.com/Tommasov/MG4_Simple_Launcher/blob/HEAD/README.md","https://github.com/Tommasov/MG4_Simple_Launcher/releases/tag/1.7",new long[]{577519244L}));
-  add(new Entry("Skittle6938/MG4Radio",1,"SWI165 fixes are mentioned, but documented on-car testing is SWI69. Requires a compatible stock radio package; older-firmware fixes are not full-app validation.","v1.6.3","https://github.com/Skittle6938/MG4Radio/blob/HEAD/README.md","https://github.com/Skittle6938/MG4Radio/releases/tag/v1.6.3",new long[]{752181842L}));
-  add(new Entry("ernestomicco2026-cell/HVAC-Clima-MG4",0,"Project README rechecked 1 Dec 2026. README includes SWI165 in the SWI68 climate family; release history records recognition of SWI165. OEM HVAC versions .41131/.47141 are documented; verify other OEM revisions and installed equipment.","1.4.2","https://github.com/ernestomicco2026-cell/HVAC-Clima-MG4/blob/HEAD/README.md","https://github.com/ernestomicco2026-cell/HVAC-Clima-MG4/releases/tag/1.4.2",new long[]{721805527L}));
+ public static final class Verdict {
+  public final int state;public final String quote,source;
+  Verdict(int s,String q,String u){state=s;quote=q;source=u;}
  }
- public static Entry get(String slug){Entry e=entries.get((slug==null?"":slug).toLowerCase(Locale.ROOT));return e!=null?e:new Entry(slug,UNVERIFIED,"New project: no reviewed firmware evidence.","","https://github.com/"+slug+"/blob/HEAD/README.md","https://github.com/"+slug+"/releases",new long[0]);}
- public static int project(String slug,int fw,String latest){Entry e=get(slug);if(e.state==REFERENCE)return REFERENCE;if(fw!=165)return UNVERIFIED;return e.state;}
- public static int asset(String slug,int fw,String tag,long id){Entry e=get(slug);if(e.state==REFERENCE)return REFERENCE;if(fw!=165)return UNVERIFIED;if(!e.tag.equals(tag))return UNVERIFIED;for(long known:e.ids)if(known==id)return e.state;return UNVERIFIED;}
- public static String label(int state){return new String[]{"Author-confirmed SWI165", "Unverified for selected firmware", "Not supported on SWI165", "Reference project · no APK"}[state];}
- public static String projectLabel(int state){return state==CONFIRMED?"Documented SWI165 support":label(state);}
- public static String section(int state){return new String[]{"SWI165 · DOCUMENTED PROJECT SUPPORT", "UNVERIFIED · REVIEW COMPATIBILITY", "SWI165 · EXPLICITLY UNSUPPORTED", "REFERENCE PROJECTS"}[state];}
+ static final Map<String,Entry> entries=new ConcurrentHashMap<>();
+ static String key(String s){return s.toLowerCase(Locale.ROOT);}
+ public static void put(Entry e){entries.put(key(e.slug),e);}
+ public static void clear(){entries.clear();}
+ public static Entry get(String s){Entry e=entries.get(key(s));return e!=null?e:new Entry(s,"https://github.com/"+s+"/blob/HEAD/README.md","https://github.com/"+s+"/releases","","","",0,"Compatibility has not been fetched yet.");}
+ public static void failed(String s,String error){Entry e=get(s);put(new Entry(s,e.readme,e.release,e.tag,e.readmeText,e.releaseText,e.checked,error));}
+ static Set<Integer> firmwares(String text){Set<Integer> values=new HashSet<>();Matcher m=Pattern.compile("(?i)\\b(?:SWI|DBI)[ _-]?(\\d{2,3})(?!\\d)((?:\\s*/\\s*(?:(?:SWI|DBI)[ _-]?)?\\d{2,3}(?!\\d))*)").matcher(text);while(m.find()){values.add(Integer.parseInt(m.group(1)));Matcher tail=Pattern.compile("\\d{2,3}").matcher(m.group(2));while(tail.find())values.add(Integer.parseInt(tail.group()));}return values;}
+ static String clean(String line){return line.replaceAll("!?\\[([^\\]]*)\\]\\([^)]*\\)","$1").replaceAll("<[^>]*>"," ").replace("**","").replace("__","").replace("`","").replaceAll("\\s+"," ").trim();}
+ static boolean uncertain(String s){return Pattern.compile("(?i)\\b(unknown|untested|unverified|not (?:yet )?tested|not (?:yet )?confirmed|may work|might work|should work|expected to work|not guaranteed|planned|todo)\\b|❓|⚠").matcher(s).find();}
+ static boolean negative(String s){return Pattern.compile("(?i)\\b(not supported|unsupported|incompatible|does not work|doesn't work|do not install|must not (?:be )?install|non compatibile|not compatible)\\b|❌").matcher(s).find();}
+ static boolean positive(String s){return Pattern.compile("(?i)\\b(compatible|supported|confirmed|tested|works|working)\\b|✅").matcher(s).find();}
+ /** Deliberately limited grammar: unfamiliar prose stays unverified instead of guessing. */
+ public static Verdict parse(String text,int fw,String url){
+  if(fw<=0)return new Verdict(UNVERIFIED,"Select or detect a firmware version first.",url);
+  boolean code=false,list=false,compat=false,yes=false,no=false,unknown=false;String yesQuote="",noQuote="",unknownQuote="",listIntro="";
+  text=text.replaceAll("(?s)<!--.*?-->","");
+  for(String raw:text.split("\\r?\\n")){
+   if(raw.trim().startsWith("```")||raw.trim().startsWith("~~~")){code=!code;continue;}if(code)continue;
+   String line=clean(raw),lower=line.toLowerCase(Locale.ROOT);if(line.isEmpty())continue;
+   if(raw.trim().startsWith("#")){compat=lower.matches(".*(compatib|firmware support|supported firmware|before you install).*" );list=false;continue;}
+   if(lower.matches(".*(?:support is confirmed for|supported firmwares?|supported firmware versions|compatible firmwares?|tested firmwares?)\\s*[:：].*")){list=true;listIntro=line;}
+   boolean bullet=raw.trim().matches("[-*+] .*"),table=raw.trim().startsWith("|");
+   String subject=line,status=line;
+   if(table){String[] cells=line.split("\\|",-1);if(cells.length>2){subject=cells[1];status=cells[2];}else continue;}
+   Set<Integer> fws=firmwares(subject);boolean selected=fws.contains(fw);
+   boolean firmwareBullet=bullet&&line.matches("[-*+] (?:SWI|DBI).*" );
+   boolean sentence=lower.matches("(?:[-*+] |>)?\\s*(?:(?:this|the) (?:app|application|apk)|it) (?:is (?:not supported|unsupported|untested|not tested|incompatible) (?:on|with)|does not work on|is compatible with|supports|runs on|works (?:on|with)|only works on).*" ) || lower.matches("(?:[-*+] )?(?:support (?:is )?(?:confirmed|added) for|supported (?:on|firmwares?:)|compatible with|tested on) .*" );
+   boolean supportLine=selected&&(table&&positive(status)||list&&firmwareBullet||sentence);
+   boolean relevant=selected&&(table||sentence||compat&&firmwareBullet);
+   if(relevant&&Pattern.compile("(?i)\\b(?:not|except)\\s+(?:SWI|DBI)[ _-]?"+fw+"(?!\\d)").matcher(status).find()){no=true;noQuote=line;}
+   else if(relevant&&negative(status)){no=true;noQuote=line;}
+   else if(relevant&&uncertain(status)){unknown=true;unknownQuote=line;}
+   else if(supportLine&&!negative(status)&&!uncertain(status)){yes=true;yesQuote=list&&firmwareBullet?listIntro+"\n"+line:line;}
+   // Exclusive whole-app support statements constrain other firmware, never feature-specific lists.
+   boolean exclusive=sentence&&lower.matches(".*(?:only works on|supports only|only supports|works only on|only compatible with).*" );
+   if(exclusive&&!fws.isEmpty()&&!selected){no=true;noQuote=line;}
+   if(!bullet&&!table&&!lower.endsWith(":"))list=false;
+  }
+  if(no)return new Verdict(UNSUPPORTED,noQuote,url);
+  if(unknown)return new Verdict(UNVERIFIED,unknownQuote,url);
+  if(yes)return new Verdict(CONFIRMED,yesQuote,url);
+  return new Verdict(UNVERIFIED,"No unambiguous support statement found for SWI"+fw+". Mentions of fixes or individual features are not treated as full-app support.",url);
+ }
+ public static Verdict verdict(Entry e,int fw){
+  if(!e.error.isEmpty())return new Verdict(UNVERIFIED,e.error,e.readme);
+  if(e.checked<=0||System.currentTimeMillis()-e.checked>MAX_AGE)return new Verdict(UNVERIFIED,"Saved evidence is over 24 hours old. Refresh to check GitHub again.",e.readme);
+  return e.parsed.computeIfAbsent(fw,ignored->parseEntry(e,fw));
+ }
+ static Verdict parseEntry(Entry e,int fw){
+  Verdict r=parse(e.readmeText,fw,e.readme),n=parse(e.releaseText,fw,e.release);
+  if(n.state==UNSUPPORTED)return n;
+  if(r.state==UNSUPPORTED)return r;
+  // An explicit unknown status in current release notes overrides a general README claim.
+  if(n.state==UNVERIFIED&&!n.quote.startsWith("No unambiguous"))return n;
+  if(r.state==UNVERIFIED&&!r.quote.startsWith("No unambiguous"))return r;
+  return r.state==CONFIRMED?r:n.state==CONFIRMED?n:r;
+ }
+ public static int project(String slug,int fw,String latest){return verdict(get(slug),fw).state;}
+ public static int asset(String slug,int fw,String tag,long id){Entry e=get(slug);return tag.equals(e.tag)?verdict(e,fw).state:UNVERIFIED;}
+ public static String note(String slug,int fw){Entry e=get(slug);Verdict v=verdict(e,fw);return v.quote+"\n\nSource: "+v.source+"\nFetched: "+(e.checked==0?"not yet":new java.text.SimpleDateFormat("dd MMM yyyy HH:mm",Locale.US).format(new Date(e.checked)))+"\nRelease checked: "+(e.tag.isEmpty()?"no stable APK release":e.tag)+"\n\nThis is upstream documentation, not a test on your car. Hardware, features and APK variants may differ. Refresh checks GitHub again.";}
+ public static String label(int s,int fw){return new String[]{"Documented SWI"+fw+" support","Unverified for selected firmware","Not supported on SWI"+fw,"Reference project"}[s];}
+ public static String section(int s,int fw){return new String[]{"SWI"+fw+" · DOCUMENTED SUPPORT","UNVERIFIED · REVIEW COMPATIBILITY","SWI"+fw+" · EXPLICITLY UNSUPPORTED","REFERENCE PROJECTS"}[s];}
 }

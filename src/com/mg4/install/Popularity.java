@@ -6,6 +6,9 @@ import java.util.Locale;
 public final class Popularity {
  public static Ranking.Stats fetch(String slug)throws Exception {
   JSONArray releases=new JSONArray(Network.get("https://api.github.com/repos/"+slug+"/releases?per_page=100"));
+  return parse(releases);
+ }
+ public static Ranking.Stats parse(JSONArray releases)throws Exception {
   Ranking.Stats s=new Ranking.Stats();s.checked=System.currentTimeMillis();s.partial=releases.length()==100;
   for(int i=0;i<releases.length();i++){
    JSONObject release=releases.getJSONObject(i);if(release.optBoolean("draft"))continue;

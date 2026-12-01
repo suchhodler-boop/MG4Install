@@ -20,7 +20,9 @@ public final class Network {
         return c;
     }
     public static String get(String url) throws Exception {
-        HttpURLConnection c=connect(url);
+        return read(connect(url));
+    }
+    public static String read(HttpURLConnection c) throws Exception {
         try(InputStream in=c.getInputStream(); ByteArrayOutputStream out=new ByteArrayOutputStream()) {
             byte[] b=new byte[16384]; int n;
             while((n=in.read(b))!=-1) { if(out.size()+n>8*1024*1024) throw new IOException("Feed response is too large"); out.write(b,0,n); }

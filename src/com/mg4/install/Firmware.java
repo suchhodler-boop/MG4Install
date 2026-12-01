@@ -6,7 +6,7 @@ import java.util.regex.*;
 public final class Firmware {
  public static int parse(String raw) {
   if(raw==null)return 0;
-  Matcher m=Pattern.compile("^(?:SWI|DBI)(68|69|131|132|133|165|173)(?![0-9])").matcher(raw.trim().toUpperCase(Locale.ROOT));
+  Matcher m=Pattern.compile("^(?:SWI|DBI)([1-9][0-9]{1,2})(?![0-9])").matcher(raw.trim().toUpperCase(Locale.ROOT));
   return m.find()?Integer.parseInt(m.group(1)):0;
  }
 }

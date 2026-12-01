@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
     TextView button(String label,boolean primary,Runnable action){TextView v=text(label,18,primary?BG:TEXT);v.setGravity(Gravity.CENTER);v.setTypeface(Typeface.create("sans-serif-medium",0));v.setPadding(dp(17),0,dp(17),0);v.setMinHeight(dp(64));v.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x3345d5a6),shape(primary?ACCENT:PANEL2,9),null));v.setOnClickListener(w->action.run());return v;}
     LinearLayout horizontal(){LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
     void space(LinearLayout l,int n){l.addView(new View(this),new LinearLayout.LayoutParams(dp(n),1));}
-    public void onCreate(Bundle b){super.onCreate(b);beta=getPreferences(0).getBoolean("beta",false);applyFullscreen();detected=DeviceFirmware.raw();firmware=getPreferences(0).getInt("firmwareOverride",Firmware.parse(detected));sortMode=getPreferences(0).getInt("sort",0);readStats();build();registerReceiver(updates,new IntentFilter(getPackageName()+".STATUS"));readCache();refresh();checkForUpdates(false);}
+    public void onCreate(Bundle b){super.onCreate(b);beta=getPreferences(0).getBoolean("beta",false);applyFullscreen();detected=DeviceFirmware.raw();firmware=getPreferences(0).getInt("firmwareOverride",Firmware.parse(detected));sortMode=getPreferences(0).getInt("sort",0);readStats();readEvidence();build();registerReceiver(updates,new IntentFilter(getPackageName()+".STATUS"));readCache();refresh();checkForUpdates(false);}
     public void onConfigurationChanged(android.content.res.Configuration c){super.onConfigurationChanged(c);applyFullscreen();render();}
     public void onResume(){super.onResume();visible=true;setDockVisible(false);applyFullscreen();if(status!=null)showStatus();}
     @Override public void onPause(){visible=false;super.onPause();}
@@ -89,7 +89,7 @@ public class MainActivity extends Activity {
         for(int group=0;group<4;group++){
             List<FeedParser.Repo> members=new ArrayList<>();for(FeedParser.Repo r:filtered)if(projectState(r)==group)members.add(r);
             if(members.isEmpty())continue;
-            TextView section=text(Compatibility.section(group)+"  /  "+members.size(),13,group==0?ACCENT:0xffe6b66e);section.setPadding(0,dp(12),0,dp(12));rows.addView(section);
+            TextView section=text(Compatibility.section(group,firmware)+"  /  "+members.size(),13,group==0?ACCENT:0xffe6b66e);section.setPadding(0,dp(12),0,dp(12));rows.addView(section);
             LinearLayout row=null;
             for(int i=0;i<members.size();i++){
                 if(i%columns==0){row=horizontal();row.setGravity(Gravity.TOP);rows.addView(row,new LinearLayout.LayoutParams(-1,-2));}
@@ -106,7 +106,7 @@ public class MainActivity extends Activity {
         LinearLayout titles=new LinearLayout(this);titles.setOrientation(1);TextView name=text(repo.name(),16,TEXT);name.setTypeface(Typeface.create("sans-serif-medium",0));name.setMaxLines(1);name.setEllipsize(TextUtils.TruncateAt.END);titles.addView(name);TextView author=text(repo.slug.split("/")[0],11,MUTED);author.setSingleLine(true);titles.addView(author);top.addView(titles,new LinearLayout.LayoutParams(0,-2,1));card.addView(top);
         TextView desc=text(android.text.Html.fromHtml(repo.description,0).toString(),13,MUTED);desc.setMaxLines(3);desc.setEllipsize(TextUtils.TruncateAt.END);desc.setLineSpacing(dp(2),1);desc.setPadding(0,dp(12),0,dp(8));card.addView(desc,new LinearLayout.LayoutParams(-1,0,1));
         int state=projectState(repo);
-        TextView compatibility=text(Compatibility.projectLabel(state)+"  ⓘ",11,state==0?ACCENT:0xffe6b66e);compatibility.setMinHeight(dp(36));compatibility.setGravity(Gravity.CENTER_VERTICAL);compatibility.setOnClickListener(v->evidence(repo));card.addView(compatibility);
+        TextView compatibility=text(Compatibility.label(state,firmware)+"  ⓘ",11,state==0?ACCENT:0xffe6b66e);compatibility.setMinHeight(dp(36));compatibility.setGravity(Gravity.CENTER_VERTICAL);compatibility.setOnClickListener(v->evidence(repo));card.addView(compatibility);
         Ranking.Stats metric=stats.get(repo.slug);String metricText="APK downloads: not loaded";
         if(metric!=null)metricText=String.format(Locale.US,"%,d%s APK downloads",metric.downloads,metric.partial?"+":"")+(metric.latest>0?" · "+android.text.format.DateFormat.format("MMM yyyy",metric.latest):" · no stable release");
         TextView downloads=text(metricText,11,MUTED);downloads.setSingleLine(true);downloads.setPadding(0,dp(4),0,dp(4));card.addView(downloads);
@@ -114,10 +114,10 @@ public class MainActivity extends Activity {
         TextView install=button(state==3?"↗  Source":"↓  Install",true,()->{if(state==3)open(repo);else resolve(repo);});install.setContentDescription("Install "+repo.name());bottom.addView(install,new LinearLayout.LayoutParams(dp(150),dp(60)));card.addView(bottom);return card;
     }
     int projectState(FeedParser.Repo r){Ranking.Stats m=stats.get(r.slug);return Compatibility.project(r.slug,firmware,m==null?null:m.latestTag);}
-    void evidence(FeedParser.Repo repo){Compatibility.Entry e=Compatibility.get(repo.slug);new AppDialog(this).setTitle(Compatibility.projectLabel(projectState(repo))).setMessage(e.note+"\n\nProject support and APK review are separate. Project evidence is bundled with MG4 Install; opening a live README does not change its classification. Reviewed stable APK release: "+(e.tag.isEmpty()?"none":e.tag)+". New releases/replaced assets are unverified. Documented support does not establish every feature, revision or hardware combination.").setPositiveButton("README",(d,w)->readProject(repo,false,true)).setNeutralButton("Release notes",(d,w)->readProject(repo,true,true)).setNegativeButton("Close",null).show();}
+    void evidence(FeedParser.Repo repo){new AppDialog(this).setTitle(Compatibility.label(projectState(repo),firmware)).setMessage(Compatibility.note(repo.slug,firmware)).setPositiveButton("README",(d,w)->readProject(repo,false,false)).setNeutralButton("Release notes",(d,w)->readProject(repo,true,false)).setNegativeButton("Close",null).show();}
     void open(FeedParser.Repo r){
-        Compatibility.Entry e=Compatibility.get(r.slug);
-        new AppDialog(this).setTitle(r.name()).setMessage(r.description+"\n\n"+Compatibility.projectLabel(projectState(r))+"\n\n"+e.note)
+
+        new AppDialog(this).setTitle(r.name()).setMessage(r.description+"\n\n"+Compatibility.label(projectState(r),firmware)+"\n\n"+Compatibility.note(r.slug,firmware))
             .setPositiveButton("Read README",(d,w)->readProject(r,false,false)).setNeutralButton("Release notes",(d,w)->readProject(r,true,false)).setNegativeButton("Close",null).show();
     }
     void readProject(FeedParser.Repo r,boolean releases,boolean reviewed){
@@ -154,7 +154,7 @@ public class MainActivity extends Activity {
     boolean currentProjectRead(Dialog reader,int generation){
         return !isFinishing()&&!isDestroyed()&&projectReader==reader&&reader.isShowing()&&projectReadGeneration==generation;
     }
-    void refresh(){if(loading)return;loading=true;sync.setText("Syncing live GitHub list…");worker.execute(()->{try{List<FeedParser.Repo> fresh=Network.feed();JSONArray a=new JSONArray();for(FeedParser.Repo r:fresh){JSONObject o=new JSONObject();o.put("slug",r.slug);o.put("description",r.description);a.put(o);}getSharedPreferences("feed",0).edit().putString("data",a.toString()).putLong("time",System.currentTimeMillis()).apply();runOnUiThread(()->{repos.clear();repos.addAll(fresh);loading=false;sync.setText("● Live from GitHub  ·  "+fresh.size()+" projects  ·  just updated");render();loadStats(new ArrayList<>(fresh));});}catch(Exception e){runOnUiThread(()->{loading=false;sync.setText("Offline / sync unavailable · showing saved feed");status.setText(e.getMessage());});}});}
+    void refresh(){if(loading||metricsLoading)return;loading=true;sync.setText("Syncing live GitHub list…");worker.execute(()->{try{List<FeedParser.Repo> fresh=Network.feed();JSONArray a=new JSONArray();for(FeedParser.Repo r:fresh){JSONObject o=new JSONObject();o.put("slug",r.slug);o.put("description",r.description);a.put(o);}getSharedPreferences("feed",0).edit().putString("data",a.toString()).putLong("time",System.currentTimeMillis()).apply();runOnUiThread(()->{repos.clear();repos.addAll(fresh);loading=false;sync.setText("● Live from GitHub  ·  "+fresh.size()+" projects  ·  just updated");render();loadStats(new ArrayList<>(fresh));});}catch(Exception e){runOnUiThread(()->{loading=false;sync.setText("Offline / sync unavailable · showing saved feed");status.setText(e.getMessage());loadStats(new ArrayList<>(repos));});}});}
     void readCache(){try{android.content.SharedPreferences p=getSharedPreferences("feed",0);JSONArray a=new JSONArray(p.getString("data","[]"));for(int i=0;i<a.length();i++){JSONObject o=a.getJSONObject(i);repos.add(new FeedParser.Repo(o.getString("slug"),o.getString("description")));}List<FeedParser.Repo> merged=FeedSources.merge(repos);repos.clear();repos.addAll(merged);if(!repos.isEmpty())sync.setText("Saved feed · "+android.text.format.DateFormat.format("dd MMM, HH:mm",p.getLong("time",0)));render();}catch(Exception ignored){}}
     void resolve(FeedParser.Repo repo){
 
@@ -163,15 +163,15 @@ public class MainActivity extends Activity {
         worker.execute(()->{try{List<Network.Asset> assets=Network.assets(repo.slug,beta);runOnUiThread(()->{
             if(isFinishing()||isDestroyed())return;
             if(assets.isEmpty()){status.setText("No published APK found for "+repo.name());new AppDialog(this).setTitle("No APK available").setMessage("This project has no APK in its eligible releases or repository. See the project’s instructions."+(beta?"":" You can include prereleases in About.")).setPositiveButton("View project",(d,w)->open(repo)).setNegativeButton("Close",null).show();return;}
-            status.setText("Choose an APK for "+repo.name());for(Network.Asset asset:assets)asset.repo=repo.slug;if(assets.size()==1){confirm(repo,assets.get(0));return;}String[] labels=new String[assets.size()];for(int i=0;i<labels.length;i++){Network.Asset a=assets.get(i);labels[i]="↓  Select APK: "+a.label()+" · "+Compatibility.label(Compatibility.asset(repo.slug,firmware,a.version,a.id));}
+            status.setText("Choose an APK for "+repo.name());for(Network.Asset asset:assets)asset.repo=repo.slug;if(assets.size()==1){confirm(repo,assets.get(0));return;}String[] labels=new String[assets.size()];for(int i=0;i<labels.length;i++){Network.Asset a=assets.get(i);labels[i]="↓  Select APK: "+a.label()+" · "+Compatibility.label(Compatibility.asset(repo.slug,firmware,a.version,a.id),firmware);}
             new AppDialog(this).setTitle(repo.name()+" · choose APK").setItems(labels,(d,index)->confirm(repo,assets.get(index))).setNegativeButton("Cancel",null).show();
         });}catch(Exception e){runOnUiThread(()->{status.setText(e.getMessage());dialog("Couldn’t find APKs",e.getMessage());});}});
     }
     void confirm(FeedParser.Repo repo,Network.Asset asset){
         int state=Compatibility.asset(repo.slug,firmware,asset.version,asset.id);
-        Compatibility.Entry entry=Compatibility.get(repo.slug);
-        String warning=state==Compatibility.CONFIRMED?"The author documents SWI165 support. Review the limitations below.":state==Compatibility.UNSUPPORTED?"WARNING: the author restricts this release to a different firmware. It may not work on your car.":"Compatibility has not been verified for your firmware. This app may not work correctly.";
-        new AppDialog(this).setTitle("Install "+repo.name()+"?").setMessage(asset.label()+"\n\nYour firmware: "+(firmware==0?"unknown":"SWI"+firmware)+"\n\n"+warning+"\n\n"+entry.note+"\n\nContinuing downloads the APK and sends it directly to Android’s installer.")
+
+        String warning=state==Compatibility.CONFIRMED?"The current upstream documentation describes SWI"+firmware+" support. This is not verification of this APK on your car; review the evidence and any variant requirements below.":state==Compatibility.UNSUPPORTED?"WARNING: the author restricts this release to a different firmware. It may not work on your car.":"Compatibility has not been verified for your firmware. This app may not work correctly.";
+        new AppDialog(this).setTitle("Install "+repo.name()+"?").setMessage(asset.label()+"\n\nYour firmware: "+(firmware==0?"unknown":"SWI"+firmware)+"\n\n"+warning+"\n\n"+Compatibility.note(repo.slug,firmware)+"\n\nContinuing downloads the APK and sends it directly to Android’s installer.")
             .setPositiveButton(state==Compatibility.CONFIRMED?"Download & install":"Install anyway",(d,w)->{asset.reviewedFirmware=firmware;begin(asset);})
             .setNegativeButton("Cancel",null).show();
     }
@@ -188,23 +188,28 @@ public class MainActivity extends Activity {
     String sortText(){return new String[]{"Recommended ▾","Most downloaded ▾","Recently updated ▾"}[sortMode];}
     void chooseSort(){new AppDialog(this).setTitle("Order apps").setSingleChoiceItems(new String[]{"Recommended: usefulness + downloads + freshness","Most downloaded: GitHub APK assets","Recently updated: stable APK releases"},sortMode,(d,n)->{sortMode=n;getPreferences(0).edit().putInt("sort",n).apply();sortButton.setText(sortText());render();d.dismiss();}).setNegativeButton("Close",null).show();}
     void chooseFirmware(){
-        final int[] versions={0,68,69,131,132,133,165,173};
-        String[] choices={"Auto-detect again","SWI68","SWI69","SWI131","SWI132","SWI133","SWI165","SWI173"};
+        final int[] versions={0,68,69,131,132,133,165,167,173};
+        String[] choices={"Auto-detect again","SWI68","SWI69","SWI131","SWI132","SWI133","SWI165","SWI167","SWI173"};
         new AppDialog(this).setTitle("Firmware · detected: "+detected).setItems(choices,(d,n)->{if(n==0){getPreferences(0).edit().remove("firmwareOverride").apply();detected=DeviceFirmware.raw();firmware=Firmware.parse(detected);}else{firmware=versions[n];getPreferences(0).edit().putInt("firmwareOverride",firmware).apply();}firmwareButton.setText(firmwareText());render();if(firmware==0)dialog("Firmware not detected","Check your head unit’s system information and choose the SWI version manually. You can still continue after the compatibility warning.");}).setNegativeButton("Close",null).show();
     }
     void readStats(){try{JSONObject saved=new JSONObject(getSharedPreferences("popularity",0).getString("data","{}"));Iterator<String> keys=saved.keys();while(keys.hasNext()){String key=keys.next();stats.put(key,Popularity.decode(saved.getJSONObject(key)));}}catch(Exception ignored){}}
+    void readEvidence(){Compatibility.clear();try{JSONArray data=new JSONArray(getSharedPreferences("compatibility_live",0).getString("data","[]"));for(int i=0;i<data.length();i++)Compatibility.put(LiveCompatibility.decode(data.getJSONObject(i)));}catch(Exception ignored){}}
     void loadStats(List<FeedParser.Repo> snapshot){
-        if(metricsLoading)return;metricsLoading=true;final Map<String,Ranking.Stats> cached=new HashMap<>(stats);
+        if(metricsLoading)return;metricsLoading=true;LiveCompatibility.apiLimited=false;sync.setText("Checking GitHub compatibility · 0 / "+snapshot.size());
         metricsWorker.execute(()->{
-            boolean failed=false;String reason="";
+            int done=0,errors=0;JSONArray evidence=new JSONArray();
             for(FeedParser.Repo r:snapshot){
                 if(Thread.currentThread().isInterrupted())break;
-                Ranking.Stats old=cached.get(r.slug);if(old!=null&&!old.latestTag.isEmpty()&&System.currentTimeMillis()-old.checked<12*3600000L)continue;
-                try{Ranking.Stats fresh=Popularity.fetch(r.slug);cached.put(r.slug,fresh);}
-                catch(Exception e){failed=true;reason=e.getMessage();if(reason!=null&&reason.contains("limit"))break;}
+                LiveCompatibility.Result result=null;String failure="";
+                try{result=LiveCompatibility.fetch(r.slug);}
+                catch(Exception e){errors++;failure=e.getMessage()==null?"Unable to fetch GitHub evidence":e.getMessage();}
+                final LiveCompatibility.Result fresh=result;final String error=failure;final int progress=++done;
+                Compatibility.Entry old=Compatibility.get(r.slug);final Compatibility.Entry next=fresh!=null?fresh.evidence:new Compatibility.Entry(r.slug,old.readme,old.release,old.tag,old.readmeText,old.releaseText,old.checked,"Live check failed: "+error);
+                try{evidence.put(LiveCompatibility.encode(next));}catch(Exception ignored){}
+                runOnUiThread(()->{if(isDestroyed())return;Compatibility.put(next);if(fresh!=null&&fresh.stats!=null)stats.put(r.slug,fresh.stats);render();sync.setText("Checking GitHub compatibility · "+progress+" / "+snapshot.size());});
             }
-            try{JSONObject saved=new JSONObject();for(Map.Entry<String,Ranking.Stats> e:cached.entrySet())saved.put(e.getKey(),Popularity.encode(e.getValue()));getSharedPreferences("popularity",0).edit().putString("data",saved.toString()).apply();}catch(Exception ignored){}
-            final boolean partial=failed;runOnUiThread(()->{metricsLoading=false;if(isDestroyed())return;stats.clear();stats.putAll(cached);render();sync.setText(partial?"GitHub feed · some download stats unavailable; saved counts retained":"GitHub feed · APK downloads cached for 12 hours");});
+            getSharedPreferences("compatibility_live",0).edit().putString("data",evidence.toString()).apply();
+            final int failed=errors;runOnUiThread(()->{metricsLoading=false;if(isDestroyed())return;try{JSONObject saved=new JSONObject();for(Map.Entry<String,Ranking.Stats> e:stats.entrySet())saved.put(e.getKey(),Popularity.encode(e.getValue()));getSharedPreferences("popularity",0).edit().putString("data",saved.toString()).apply();}catch(Exception ignored){}render();sync.setText(failed==0?(LiveCompatibility.apiLimited?"GitHub compatibility checked · saved download counts":"GitHub compatibility and downloads · checked just now"):"GitHub check complete · "+failed+" unavailable, marked unverified");});
         });
     }
     void checkForUpdates(boolean manual){
@@ -246,7 +251,7 @@ public class MainActivity extends Activity {
     }
     void about(){
         LinearLayout content=new LinearLayout(this);content.setOrientation(1);content.setPadding(dp(24),dp(10),dp(24),dp(10));
-        TextView info=text("A live collection from hojnikb / mg4-apps, plus MG4Zorst, MG4WirelessADP, Rivela360 and the EVSuite apps EVTasker, EVABRPUploader, EVChargePilot, EVLauncher and EVSwipe. Duplicate projects appear once.\n\nRecommended order uses editorial usefulness, GitHub APK download counts and stable-release age. Counts cover up to 100 releases (including prereleases); + means a lower bound. Downloads are not unique users. Missing stats are not treated as zero. Compatibility groups always come first. Project support comes from reviewed README evidence and persists across new releases. SWI165 project support was rechecked on 1 Dec 2026. This is documented support, not testing on your car. Specific new APKs and replaced assets remain unverified until reviewed. Evidence updates ship with MG4 Install; live README text is not automatically classified. Tap a compatibility label for evidence.\n\nLicensed under GNU GPL version 3 (GPL-3.0-only). Source: github.com/suchhodler-boop/MG4Install.\n\nMG4Zorst-inspired design. Installer adapted from Skittle6938/MG4Dash under GPL-3.0.\n\nSystem installation requires compatible MG4 platform firmware. Use while parked.",15,TEXT);content.addView(info);
+        TextView info=text("A live collection from hojnikb / mg4-apps, plus MG4Zorst, MG4WirelessADP, Rivela360 and the EVSuite apps EVTasker, EVABRPUploader, EVChargePilot, EVLauncher and EVSwipe. Duplicate projects appear once.\n\nRecommended order uses editorial usefulness, GitHub APK download counts and stable-release age. Counts cover up to 100 releases (including prereleases); + means a lower bound. Downloads are not unique users. Missing stats are not treated as zero. Compatibility groups always come first. Compatibility is read live from upstream READMEs and the latest stable APK release notes for your selected firmware. Explicit support lists and tables are recognised; ambiguous prose remains unverified. Tap the label for the source excerpt and fetch time. Refresh rechecks GitHub. Saved evidence expires after 24 hours; failed checks are unverified. Documentation is not a test of your car or every APK variant. Tap a compatibility label for evidence.\n\nLicensed under GNU GPL version 3 (GPL-3.0-only). Source: github.com/suchhodler-boop/MG4Install.\n\nMG4Zorst-inspired design. Installer adapted from Skittle6938/MG4Dash under GPL-3.0.\n\nSystem installation requires compatible MG4 platform firmware. Use while parked.",15,TEXT);content.addView(info);
         CheckBox choice=new CheckBox(this);choice.setText("Include prerelease APKs");choice.setTextColor(TEXT);choice.setTextSize(22);choice.setChecked(beta);choice.setPadding(0,dp(15),0,0);choice.setOnCheckedChangeListener((v,checked)->{beta=checked;getPreferences(0).edit().putBoolean("beta",beta).apply();});content.addView(choice);
         ScrollView aboutScroll=new ScrollView(this);aboutScroll.addView(content);new AppDialog(this).setTitle("MG4 Install "+SelfUpdater.version(this)).setView(aboutScroll).setPositiveButton("Done",null).setNeutralButton("GPL-3.0 license",(d,w)->showLicense()).show();
     }
