@@ -14,6 +14,9 @@ import java.security.*;
  */
 public class InstallService extends Service {
     static volatile boolean busy=false;
+    private static volatile boolean downloading=false;
+    static boolean canCancelDownload(){return downloading;}
+    void downloadState(boolean active){downloading=active;sendBroadcast(new Intent(getPackageName()+".STATUS").setPackage(getPackageName()).putExtra("stateOnly",true));}
     volatile boolean cancelled=false;
     static final String CHANNEL="installs";
     public IBinder onBind(Intent i) { return null; }
@@ -30,9 +33,9 @@ public class InstallService extends Service {
     public int onStartCommand(Intent intent,int flags,int id) {
         startForeground(1,notification("Preparing download…"));
         if(intent==null) { stopSelf(); return START_NOT_STICKY; }
-        if("cancel".equals(intent.getAction())) { cancelled=true; if(!busy) { stopForeground(true);stopSelf(); } return START_NOT_STICKY; }
+        if("cancel".equals(intent.getAction())) { if(downloading){cancelled=true;downloadState(false);} if(!busy) { stopForeground(true);stopSelf(); } return START_NOT_STICKY; }
         if(busy) return START_NOT_STICKY;
-        busy=true; cancelled=false;
+        busy=true; cancelled=false;downloadState(true);progress("Preparing download…");
         new Thread(()->runInstall(intent),"apk-download").start();
         return START_NOT_STICKY;
     }
@@ -57,6 +60,7 @@ public class InstallService extends Service {
                 }
             } finally { c.disconnect(); }
             if(cancelled) throw new IOException("Download cancelled");
+            downloadState(false);
             if(expected>0&&total!=expected) throw new IOException("Incomplete download. Please retry.");
             String digest=intent.getStringExtra("digest");
             if(digest!=null&&digest.startsWith("sha256:")) {
@@ -85,7 +89,7 @@ public class InstallService extends Service {
         } catch(Exception e) { report(this,"Installation failed · "+(e.getMessage()==null?e.getClass().getSimpleName():e.getMessage())); }
         finally {
             if(sessionId>=0&&!committed) try { getPackageManager().getPackageInstaller().abandonSession(sessionId); } catch(Exception ignored) {}
-            apk.delete(); busy=false;stopForeground(true);stopSelf();
+            apk.delete(); busy=false;downloadState(false);stopForeground(true);stopSelf();
         }
     }
 }

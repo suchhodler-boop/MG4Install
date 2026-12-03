@@ -23,10 +23,10 @@ public class MainActivity extends Activity {
     final Map<String,Ranking.Stats> stats=new HashMap<>();
     boolean metricsLoading=false; int sortMode=0,firmware=0; String detected="";TextView sortButton,firmwareButton,updateButton; boolean checkingUpdate=false,visible=false; SelfUpdater.Release availableUpdate;
     final List<FeedParser.Repo> repos=new ArrayList<>();
-    LinearLayout root,rows; TextView sync,status,count; EditText search; boolean loading=false,beta=false; String query="";
+    LinearLayout root,rows; TextView sync,status,count,cancelDownload; EditText search; boolean loading=false,beta=false; String query="";
     Dialog projectReader; Future<?> projectReadTask; int projectReadGeneration=0;
     Network.Asset pending; FeedParser.Repo pendingRepo;
-    BroadcastReceiver updates=new BroadcastReceiver(){ public void onReceive(Context c,Intent i){showStatus();String message=getSharedPreferences("state",0).getString("status","");if(message.startsWith("Installation failed")||message.startsWith("Installed successfully")||message.startsWith("Unable to open"))dialog("Installation result",message);} };
+    BroadcastReceiver updates=new BroadcastReceiver(){ public void onReceive(Context c,Intent i){showStatus();if(i.getBooleanExtra("stateOnly",false))return;String message=getSharedPreferences("state",0).getString("status","");if(message.startsWith("Installation failed")||message.startsWith("Installed successfully")||message.startsWith("Unable to open"))dialog("Installation result",message);} };
     int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
     GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));d.setStroke(dp(1),0xff303b42);return d;}
     TextView text(String s,int size,int color){TextView v=new TextView(this);v.setText(s);v.setTextSize(Math.max(20,Math.round(size*1.25f)));v.setTextColor(color);v.setFontFeatureSettings("kern");return v;}
@@ -78,9 +78,9 @@ public class MainActivity extends Activity {
         root.addView(tools);count=text("COMMUNITY APPS",11,ACCENT);count.setLetterSpacing(.15f);count.setPadding(0,dp(19),0,dp(11));root.addView(count);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);rows=new LinearLayout(this);rows.setOrientation(1);scroll.addView(rows);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout footer=horizontal();status=text("Tap Install to download an app.",12,MUTED);status.setMaxLines(2);footer.addView(status,new LinearLayout.LayoutParams(0,dp(60),1));status.setGravity(Gravity.CENTER_VERTICAL);
-        footer.addView(button("Cancel download",false,()->{if(InstallService.busy)startService(new Intent(this,InstallService.class).setAction("cancel"));}));root.addView(footer);
+        cancelDownload=button("Cancel download",false,()->{if(InstallService.canCancelDownload())startService(new Intent(this,InstallService.class).setAction("cancel"));});cancelDownload.setVisibility(View.GONE);footer.addView(cancelDownload);root.addView(footer);
     }
-    void showStatus(){status.setText(getSharedPreferences("state",0).getString("status","Tap Install to download an app."));}
+    void showStatus(){cancelDownload.setVisibility(InstallService.canCancelDownload()?View.VISIBLE:View.GONE);status.setText(getSharedPreferences("state",0).getString("status","Tap Install to download an app."));}
     void render(){
         if(rows==null)return;rows.removeAllViews();
         List<FeedParser.Repo> filtered=new ArrayList<>();for(FeedParser.Repo r:repos)if((r.slug+" "+r.description).toLowerCase(Locale.ROOT).contains(query))filtered.add(r);

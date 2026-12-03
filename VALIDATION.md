@@ -71,3 +71,9 @@ All task emulator files and bounded logs are kept in the project scratch directo
 - Disabled emulator Wi-Fi and mobile data, refreshed the full catalog, and verified all six SWI165-supported projects retained their previous verdict. Verified saved timestamps, error labels, cache round-trip and advisory APK warning. Re-enabled networking and refreshed all projects; all six recovered fresh evidence and cleared stale warnings.
 - Visually inspected offline and recovery screenshots at 1920x720: six-item group retained, amber last-known labels readable without clipping, fresh labels green after recovery.
 - Signed emulator and car APKs built successfully; car APK v2 signature verified. Emulator scratch and logs remained on E:, below the 10 MiB log limit. This validates refresh behavior, not the cause of the original car incident or physical-car functionality.
+
+## Version 1.5.3 — download cancellation visibility (3 December 2026)
+
+- Fixed the permanently visible footer button. UI visibility now follows a transient service download-phase flag rather than persisted status text or the broader install busy flag. State-only broadcasts refresh visibility without reopening installation-result dialogs.
+- Eight Android emulator checks passed: idle after update, active download phase, validation/installation phase, completion, cancellation request, and actual worker failure/cleanup. Phase visibility uses controlled service flags; the failure check runs the real worker against an intentionally rejected insecure URL, without installing a package.
+- Feed parser suite, 49 compatibility/ranking checks and 42 updater/feed checks passed. Emulator and car APK builds passed signature verification.
