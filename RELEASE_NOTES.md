@@ -1,7 +1,8 @@
-# MG4 Install 1.5.3
+# MG4 Install 1.5.4
 
-- Hide Cancel download when no download is active, including after an app update.
-- Show cancellation only during download preparation and transfer. Hide it once cancellation is requested or the download moves to APK validation and installation.
-- Refresh the button when the service finishes or fails, and when returning to the app.
+- Render README and release-note Markdown and embedded HTML inside the app, including headings, lists, tables, code, links, images and badges.
+- Use a readable dark document view instead of showing raw tags and image URLs. Preserve loading feedback, single-reader protection, cancellation and retry.
+- Read README.md directly from GitHub with API fallback.
+- Includes 1.5.3's fix to show Cancel download only during the cancellable download phase.
 
-Update through Updates → Check now, or install the car APK from this release.
+Update through Updates → Check now.

@@ -13,3 +13,8 @@ if($LASTEXITCODE -ne 0){throw 'Ranking/firmware tests failed'}
 
 & "$Jdk\bin\java.exe" -cp "$root\build\tests" UpdateFeedTest
 if($LASTEXITCODE -ne 0){throw 'Updater/feed tests failed'}
+
+& "$Jdk\bin\javac.exe" -encoding UTF-8 -cp "$root\libs\*" -d "$root\build\tests" "$root\src\com\mg4\install\MarkdownDocument.java" "$root\tests\MarkdownDocumentTest.java"
+if($LASTEXITCODE -ne 0){throw 'Markdown test compilation failed'}
+& "$Jdk\bin\java.exe" -cp "$root\build\tests;$root\libs\*" MarkdownDocumentTest
+if($LASTEXITCODE -ne 0){throw 'Markdown tests failed'}

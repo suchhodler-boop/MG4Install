@@ -77,3 +77,10 @@ All task emulator files and bounded logs are kept in the project scratch directo
 - Fixed the permanently visible footer button. UI visibility now follows a transient service download-phase flag rather than persisted status text or the broader install busy flag. State-only broadcasts refresh visibility without reopening installation-result dialogs.
 - Eight Android emulator checks passed: idle after update, active download phase, validation/installation phase, completion, cancellation request, and actual worker failure/cleanup. Phase visibility uses controlled service flags; the failure check runs the real worker against an intentionally rejected insecure URL, without installing a package.
 - Feed parser suite, 49 compatibility/ranking checks and 42 updater/feed checks passed. Emulator and car APK builds passed signature verification.
+
+## Version 1.5.4 — rendered Markdown and HTML (3 December 2026)
+
+- Replaced plain source text with a dark in-app document view. CommonMark 0.21.0 targets Java 8 for Android 9 compatibility; GFM tables/strikethrough and jsoup sanitization handle Markdown plus embedded HTML. APK includes data resources and library licenses; repository includes pinned binaries, sources and checksums.
+- Passed 13 rendering checks for headings, emphasis, lists, tables, code, links, local anchors, relative images, HTML badges, entities and removal of active HTML. An additional two checks passed against the live camera README.
+- All 17 existing Android loading/repeated-tap/cancellation/stale-response/retry checks passed. Live camera README rendered in a WebView with JavaScript and file access disabled. Final renderer also tested in the API30 emulator; physical Android9 validation remains with the user.
+- Existing feed, 49 compatibility/ranking and 42 updater/feed checks passed. Signed car and emulator builds verified.

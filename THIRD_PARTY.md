@@ -4,3 +4,7 @@ Firmware detection: learned from MG4Control v2.6.5, commit 0a6f188b92056747b80a5
 
 Supplemental EVSuite source selection and descriptions follow the GPL-3.0 fork
 [malys/MG4Install, add-evsuite-apps](https://github.com/malys/MG4Install/tree/add-evsuite-apps).
+
+Markdown rendering uses commonmark-java 0.21.0 (core, GFM tables and strikethrough), BSD 2-Clause: https://github.com/commonmark/commonmark-java .
+HTML sanitization uses jsoup 1.21.2, MIT: https://jsoup.org/ .
+Pinned binaries, corresponding source jars, upstream license notices and SHA-256 hashes are in libs/. Library licenses are also included in APK assets/licenses/.

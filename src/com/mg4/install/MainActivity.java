@@ -11,6 +11,7 @@ import android.provider.Settings;
 import android.text.*;
 import android.view.*;
 import android.widget.*;
+import android.webkit.*;
 import org.json.*;
 import java.util.*;
 import java.util.concurrent.*;
@@ -127,24 +128,35 @@ public class MainActivity extends Activity {
         if(isFinishing()||isDestroyed())return;
         final int generation=++projectReadGeneration;
         final String kind=releases?"release notes":"README";
-        LinearLayout content=new LinearLayout(this);content.setOrientation(1);content.setPadding(dp(18),dp(18),dp(18),dp(18));
+        LinearLayout content=new LinearLayout(this);content.setTag("document-reader");content.setOrientation(1);content.setPadding(dp(18),dp(18),dp(18),dp(18));
         LinearLayout loadingRow=horizontal();ProgressBar spinner=new ProgressBar(this);spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(ACCENT));loadingRow.addView(spinner,new LinearLayout.LayoutParams(dp(48),dp(48)));space(loadingRow,20);
         loadingRow.addView(text("Loading "+kind+" from GitHub…",20,TEXT));content.addView(loadingRow);
         TextView hint=text("Please wait. You can close this window to cancel.",18,MUTED);hint.setPadding(0,dp(18),0,0);content.addView(hint);
         final Dialog reader=new AppDialog(this).setTitle(r.name()+(releases?" · Release notes":" · README")).setView(content).setPositiveButton("Close",null).show();
         projectReader=reader;
         reader.setOnDismissListener(d->{
+            for(int i=0;i<content.getChildCount();i++)if(content.getChildAt(i) instanceof WebView){WebView web=(WebView)content.getChildAt(i);web.stopLoading();web.destroy();}
             if(projectReader==reader){projectReader=null;++projectReadGeneration;if(projectReadTask!=null){projectReadTask.cancel(true);projectReadTask=null;}}
             if(!isFinishing()&&!isDestroyed())applyFullscreen();
         });
         projectReadTask=worker.submit(()->{try{
             String result;
-            if(releases){JSONArray all=new JSONArray(Network.get("https://api.github.com/repos/"+r.slug+"/releases?per_page=10"));StringBuilder out=new StringBuilder();for(int i=0;i<all.length();i++){JSONObject release=all.getJSONObject(i);out.append(release.optString("tag_name")).append("\n\n").append(release.optString("body","No notes published.")).append("\n\n────────\n\n");}result=out.length()==0?"No published release notes.":out.toString();}
-            else {JSONObject readme=new JSONObject(Network.get("https://api.github.com/repos/"+r.slug+"/readme"));result=new String(android.util.Base64.decode(readme.getString("content"),android.util.Base64.DEFAULT),"UTF-8");}
-            final String body=result.length()>200000?result.substring(0,200000)+"\n[Text truncated]":result;
+            if(releases){JSONArray all=new JSONArray(Network.get("https://api.github.com/repos/"+r.slug+"/releases?per_page=10"));StringBuilder out=new StringBuilder();for(int i=0;i<all.length();i++){JSONObject release=all.getJSONObject(i);out.append("## ").append(release.optString("tag_name")).append("\n\n").append(release.optString("body","No notes published.")).append("\n\n---\n\n");}result=out.length()==0?"No published release notes.":out.toString();}
+            else {try{result=Network.get("https://raw.githubusercontent.com/"+r.slug+"/HEAD/README.md");}catch(Exception rawFailure){JSONObject readme=new JSONObject(Network.get("https://api.github.com/repos/"+r.slug+"/readme"));result=new String(android.util.Base64.decode(readme.getString("content"),android.util.Base64.DEFAULT),"UTF-8");}}
+            final String body=MarkdownDocument.render(result.length()>200000?result.substring(0,200000)+"\n[Text truncated]":result,r.slug);
             runOnUiThread(()->{
                 if(!currentProjectRead(reader,generation))return;
-                content.removeAllViews();TextView document=text(body,18,TEXT);document.setTextIsSelectable(true);content.addView(document);status.setText("Project information loaded");
+                content.removeAllViews();WebView document=new WebView(this);document.setBackgroundColor(PANEL);
+                WebSettings settings=document.getSettings();settings.setJavaScriptEnabled(false);settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);settings.setDomStorageEnabled(false);settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+                document.setWebViewClient(new WebViewClient(){
+                    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
+                        String url=request.getUrl().toString();
+                        if(url.startsWith("https://github.com/"+r.slug+"/blob/HEAD/#"))return false;
+                        if("https".equals(request.getUrl().getScheme())||"http".equals(request.getUrl().getScheme()))try{startActivity(new Intent(Intent.ACTION_VIEW,request.getUrl()));}catch(Exception ignored){Toast.makeText(MainActivity.this,"No browser available for this link",Toast.LENGTH_SHORT).show();}
+                        return true;
+                    }
+                });
+                content.addView(document,new LinearLayout.LayoutParams(-1,-1));document.loadDataWithBaseURL("https://github.com/"+r.slug+"/blob/HEAD/",body,"text/html","UTF-8",null);status.setText("Project information loaded");
             });
         }catch(Exception e){runOnUiThread(()->{
             if(!currentProjectRead(reader,generation))return;
