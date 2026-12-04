@@ -11,7 +11,7 @@ import android.provider.Settings;
 import android.text.*;
 import android.view.*;
 import android.widget.*;
-import android.webkit.*;
+
 import org.json.*;
 import java.util.*;
 import java.util.concurrent.*;
@@ -19,6 +19,9 @@ import java.util.concurrent.*;
 public class MainActivity extends Activity {
     static final int BG=0xff0a0c0f,PANEL=0xff16191f,PANEL2=0xff1e222a,TEXT=0xfff0f4f6,MUTED=0xff949ea8,ACCENT=0xff45d5a6;
     final ExecutorService worker=Executors.newSingleThreadExecutor();
+    final ExecutorService readerWorker=Executors.newSingleThreadExecutor();
+    final ExecutorService renderWorker=Executors.newSingleThreadExecutor();
+    boolean initializing=true;int renderGeneration=0;
     final ExecutorService metricsWorker=Executors.newSingleThreadExecutor();
     final ExecutorService evidenceWorkers=Executors.newFixedThreadPool(3);
     final Map<String,Ranking.Stats> stats=new HashMap<>();
@@ -34,7 +37,7 @@ public class MainActivity extends Activity {
     TextView button(String label,boolean primary,Runnable action){TextView v=text(label,18,primary?BG:TEXT);v.setGravity(Gravity.CENTER);v.setTypeface(Typeface.create("sans-serif-medium",0));v.setPadding(dp(17),0,dp(17),0);v.setMinHeight(dp(64));v.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x3345d5a6),shape(primary?ACCENT:PANEL2,9),null));v.setOnClickListener(w->action.run());return v;}
     LinearLayout horizontal(){LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
     void space(LinearLayout l,int n){l.addView(new View(this),new LinearLayout.LayoutParams(dp(n),1));}
-    public void onCreate(Bundle b){super.onCreate(b);beta=getPreferences(0).getBoolean("beta",false);applyFullscreen();detected=DeviceFirmware.raw();firmware=getPreferences(0).getInt("firmwareOverride",Firmware.parse(detected));sortMode=getPreferences(0).getInt("sort",0);readStats();readEvidence();build();registerReceiver(updates,new IntentFilter(getPackageName()+".STATUS"));readCache();refresh();checkForUpdates(false);}
+    public void onCreate(Bundle b){super.onCreate(b);beta=getPreferences(0).getBoolean("beta",false);applyFullscreen();detected=DeviceFirmware.raw();firmware=getPreferences(0).getInt("firmwareOverride",Firmware.parse(detected));sortMode=getPreferences(0).getInt("sort",0);build();registerReceiver(updates,new IntentFilter(getPackageName()+".STATUS"));sync.setText("Loading saved apps…");worker.execute(()->{readStats();readEvidence();List<FeedParser.Repo> saved=readCache();runOnUiThread(()->{if(isDestroyed())return;repos.addAll(saved);initializing=false;render();refresh();checkForUpdates(false);});});}
     public void onConfigurationChanged(android.content.res.Configuration c){super.onConfigurationChanged(c);applyFullscreen();render();}
     public void onResume(){super.onResume();visible=true;setDockVisible(false);applyFullscreen();if(status!=null)showStatus();}
     @Override public void onPause(){visible=false;super.onPause();}
@@ -59,7 +62,7 @@ public class MainActivity extends Activity {
         super.onWindowFocusChanged(focused);
         if(focused){setDockVisible(false);applyFullscreen();}
     }
-    public void onDestroy(){if(projectReader!=null)projectReader.dismiss();unregisterReceiver(updates);worker.shutdownNow();metricsWorker.shutdownNow();evidenceWorkers.shutdownNow();super.onDestroy();}
+    public void onDestroy(){if(projectReader!=null)projectReader.dismiss();unregisterReceiver(updates);worker.shutdownNow();readerWorker.shutdownNow();renderWorker.shutdownNow();metricsWorker.shutdownNow();evidenceWorkers.shutdownNow();super.onDestroy();}
     void build(){
         root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(28),dp(20),dp(28),dp(14));root.setBackgroundColor(BG);setContentView(root);
         LinearLayout header=horizontal();
@@ -83,6 +86,18 @@ public class MainActivity extends Activity {
     }
     void showStatus(){cancelDownload.setVisibility(InstallService.canCancelDownload()?View.VISIBLE:View.GONE);status.setText(getSharedPreferences("state",0).getString("status","Tap Install to download an app."));}
     void render(){
+        if(rows==null||initializing||isDestroyed())return;
+        final List<FeedParser.Repo> snapshot=new ArrayList<>(repos);final int selected=firmware;
+        final int generation=++renderGeneration;
+        boolean ready=true;for(FeedParser.Repo repo:snapshot){Compatibility.Entry entry=Compatibility.get(repo.slug);if(Compatibility.hasEvidence(entry)&&!entry.parsed.containsKey(selected)){ready=false;break;}}
+        if(!ready){
+            renderWorker.execute(()->{for(FeedParser.Repo repo:snapshot)Compatibility.verdict(Compatibility.get(repo.slug),selected);
+                runOnUiThread(()->{if(!isDestroyed()&&generation==renderGeneration&&selected==firmware)render();});});
+            return;
+        }
+        renderReady();
+    }
+    void renderReady(){
         if(rows==null)return;rows.removeAllViews();
         List<FeedParser.Repo> filtered=new ArrayList<>();for(FeedParser.Repo r:repos)if((r.slug+" "+r.description).toLowerCase(Locale.ROOT).contains(query))filtered.add(r);
         Collections.sort(filtered,Ranking.order(stats,sortMode,firmware,System.currentTimeMillis()));
@@ -135,30 +150,21 @@ public class MainActivity extends Activity {
         final Dialog reader=new AppDialog(this).setTitle(r.name()+(releases?" · Release notes":" · README")).setView(content).setPositiveButton("Close",null).show();
         projectReader=reader;
         reader.setOnDismissListener(d->{
-            for(int i=0;i<content.getChildCount();i++)if(content.getChildAt(i) instanceof WebView){WebView web=(WebView)content.getChildAt(i);web.stopLoading();web.destroy();}
+            for(int i=0;i<content.getChildCount();i++)if(content.getChildAt(i) instanceof NativeDocument)((NativeDocument)content.getChildAt(i)).close();
             if(projectReader==reader){projectReader=null;++projectReadGeneration;if(projectReadTask!=null){projectReadTask.cancel(true);projectReadTask=null;}}
             if(!isFinishing()&&!isDestroyed())applyFullscreen();
         });
-        projectReadTask=worker.submit(()->{try{
+        projectReadTask=readerWorker.submit(()->{try{
             String result;
             if(releases){JSONArray all=new JSONArray(Network.get("https://api.github.com/repos/"+r.slug+"/releases?per_page=10"));StringBuilder out=new StringBuilder();for(int i=0;i<all.length();i++){JSONObject release=all.getJSONObject(i);out.append("## ").append(release.optString("tag_name")).append("\n\n").append(release.optString("body","No notes published.")).append("\n\n---\n\n");}result=out.length()==0?"No published release notes.":out.toString();}
             else {try{result=Network.get("https://raw.githubusercontent.com/"+r.slug+"/HEAD/README.md");}catch(Exception rawFailure){JSONObject readme=new JSONObject(Network.get("https://api.github.com/repos/"+r.slug+"/readme"));result=new String(android.util.Base64.decode(readme.getString("content"),android.util.Base64.DEFAULT),"UTF-8");}}
-            final String body=MarkdownDocument.render(result.length()>200000?result.substring(0,200000)+"\n[Text truncated]":result,r.slug);
+            final List<NativeDocument.Block> body=NativeDocument.prepare(MarkdownDocument.render(result.length()>200000?result.substring(0,200000)+"\n[Text truncated]":result,r.slug));
             runOnUiThread(()->{
                 if(!currentProjectRead(reader,generation))return;
-                content.removeAllViews();WebView document=new WebView(this);document.setBackgroundColor(PANEL);
-                WebSettings settings=document.getSettings();settings.setJavaScriptEnabled(false);settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);settings.setDomStorageEnabled(false);settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-                document.setWebViewClient(new WebViewClient(){
-                    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
-                        String url=request.getUrl().toString();
-                        if(url.startsWith("https://github.com/"+r.slug+"/blob/HEAD/#"))return false;
-                        if("https".equals(request.getUrl().getScheme())||"http".equals(request.getUrl().getScheme()))try{startActivity(new Intent(Intent.ACTION_VIEW,request.getUrl()));}catch(Exception ignored){Toast.makeText(MainActivity.this,"No browser available for this link",Toast.LENGTH_SHORT).show();}
-                        return true;
-                    }
-                });
-                content.addView(document,new LinearLayout.LayoutParams(-1,-1));document.loadDataWithBaseURL("https://github.com/"+r.slug+"/blob/HEAD/",body,"text/html","UTF-8",null);status.setText("Project information loaded");
+                try{content.removeAllViews();content.addView(new NativeDocument(this,body),new LinearLayout.LayoutParams(-1,-1));status.setText("Project information loaded");}
+                catch(RuntimeException failure){content.removeAllViews();content.addView(text("Couldn’t display this document. Please retry.",18,TEXT));}
             });
-        }catch(Exception e){runOnUiThread(()->{
+        }catch(Exception|LinkageError e){runOnUiThread(()->{
             if(!currentProjectRead(reader,generation))return;
             content.removeAllViews();content.addView(text("Couldn’t load "+kind+".\n\n"+(e.getMessage()==null?"Check your connection and try again.":e.getMessage()),18,TEXT));
             content.addView(button("Retry",true,()->{reader.dismiss();readProject(r,releases,reviewed);}));
@@ -167,8 +173,8 @@ public class MainActivity extends Activity {
     boolean currentProjectRead(Dialog reader,int generation){
         return !isFinishing()&&!isDestroyed()&&projectReader==reader&&reader.isShowing()&&projectReadGeneration==generation;
     }
-    void refresh(){if(loading||metricsLoading)return;loading=true;sync.setText("Syncing live GitHub list…");worker.execute(()->{try{List<FeedParser.Repo> fresh=Network.feed();JSONArray a=new JSONArray();for(FeedParser.Repo r:fresh){JSONObject o=new JSONObject();o.put("slug",r.slug);o.put("description",r.description);a.put(o);}getSharedPreferences("feed",0).edit().putString("data",a.toString()).putLong("time",System.currentTimeMillis()).apply();runOnUiThread(()->{repos.clear();repos.addAll(fresh);loading=false;sync.setText("● Live from GitHub  ·  "+fresh.size()+" projects  ·  just updated");render();loadStats(new ArrayList<>(fresh));});}catch(Exception e){runOnUiThread(()->{loading=false;sync.setText("Offline / sync unavailable · showing saved feed");status.setText(e.getMessage());loadStats(new ArrayList<>(repos));});}});}
-    void readCache(){try{android.content.SharedPreferences p=getSharedPreferences("feed",0);JSONArray a=new JSONArray(p.getString("data","[]"));for(int i=0;i<a.length();i++){JSONObject o=a.getJSONObject(i);repos.add(new FeedParser.Repo(o.getString("slug"),o.getString("description")));}List<FeedParser.Repo> merged=FeedSources.merge(repos);repos.clear();repos.addAll(merged);if(!repos.isEmpty())sync.setText("Saved feed · "+android.text.format.DateFormat.format("dd MMM, HH:mm",p.getLong("time",0)));render();}catch(Exception ignored){}}
+    void refresh(){if(initializing||loading||metricsLoading)return;loading=true;sync.setText("Syncing live GitHub list…");worker.execute(()->{try{List<FeedParser.Repo> fresh=Network.feed();JSONArray a=new JSONArray();for(FeedParser.Repo r:fresh){JSONObject o=new JSONObject();o.put("slug",r.slug);o.put("description",r.description);a.put(o);}getSharedPreferences("feed",0).edit().putString("data",a.toString()).putLong("time",System.currentTimeMillis()).apply();runOnUiThread(()->{repos.clear();repos.addAll(fresh);loading=false;sync.setText("● Live from GitHub  ·  "+fresh.size()+" projects  ·  just updated");render();loadStats(new ArrayList<>(fresh));});}catch(Exception e){runOnUiThread(()->{loading=false;sync.setText("Offline / sync unavailable · showing saved feed");status.setText(e.getMessage());loadStats(new ArrayList<>(repos));});}});}
+    List<FeedParser.Repo> readCache(){List<FeedParser.Repo> saved=new ArrayList<>();try{JSONArray a=new JSONArray(getSharedPreferences("feed",0).getString("data","[]"));for(int i=0;i<a.length();i++){JSONObject o=a.getJSONObject(i);saved.add(new FeedParser.Repo(o.getString("slug"),o.getString("description")));}}catch(Exception ignored){}return FeedSources.merge(saved);}
     void resolve(FeedParser.Repo repo){
 
         if(InstallService.busy){dialog("Download in progress","Wait for the current APK or cancel its download first.");return;}
@@ -234,7 +240,7 @@ public class MainActivity extends Activity {
                     Future<EvidenceCheck> ready=completed.poll(remaining,TimeUnit.MILLISECONDS);if(ready==null)break;
                     EvidenceCheck check=ready.get();pending.remove(check.slug);if(!check.evidence.error.isEmpty())errors++;
                     savedEvidence.put(LiveCompatibility.encode(check.evidence));final int progress=++done;
-                    runOnUiThread(()->{if(isDestroyed())return;Compatibility.put(check.evidence);if(check.result!=null&&check.result.stats!=null)stats.put(check.slug,check.result.stats);render();sync.setText("Checking GitHub compatibility · "+progress+" / "+snapshot.size());});
+                    runOnUiThread(()->{if(isDestroyed())return;Compatibility.put(check.evidence);if(check.result!=null&&check.result.stats!=null)stats.put(check.slug,check.result.stats);sync.setText("Checking GitHub compatibility · "+progress+" / "+snapshot.size());});
                 }
                 for(Map.Entry<String,Compatibility.Entry> unfinished:pending.entrySet()){
                     Compatibility.Entry old=unfinished.getValue();final Compatibility.Entry next=new Compatibility.Entry(unfinished.getKey(),old.readme,old.release,old.tag,old.readmeText,old.releaseText,old.checked,"Live check timed out. Refresh to try again.");

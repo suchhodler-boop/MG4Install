@@ -24,7 +24,7 @@ public class LiveCompatibilityTest extends Instrumentation {
   getTargetContext().getSharedPreferences("MainActivity",0).edit().putInt("firmwareOverride",165).commit();
   started=System.currentTimeMillis();activity=startActivitySync(new Intent().setClassName(getTargetContext().getPackageName(),"com.mg4.install.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
   boolean complete=false;
-  for(int i=0;i<180;i++){Thread.sleep(1000);final boolean[] done={false};runOnMainSync(()->{try{done[0]=!(Boolean)field("loading")&&!(Boolean)field("metricsLoading");}catch(Exception ignored){}});if(done[0]){complete=true;break;}}
+  for(int i=0;i<180;i++){Thread.sleep(1000);final boolean[] done={false};runOnMainSync(()->{try{done[0]=!(Boolean)field("initializing")&&!(Boolean)field("loading")&&!(Boolean)field("metricsLoading");}catch(Exception ignored){}});if(done[0]){complete=true;break;}}
   check(complete,"Live catalog refresh completed");
   long refreshMillis=System.currentTimeMillis()-started;check(refreshMillis<60000,"Fresh catalog refresh under 60 seconds: "+refreshMillis+"ms");
   JSONArray captured=new JSONArray();List<FeedParser.Repo> repos=(List<FeedParser.Repo>)field("repos");
@@ -35,13 +35,16 @@ public class LiveCompatibilityTest extends Instrumentation {
    Compatibility.Entry e=Compatibility.get(slug);check(e.checked>=started&&e.error.isEmpty(),"Fetched README and releases live: "+slug+" "+e.error);check(!e.readmeText.isEmpty()&&!e.tag.isEmpty(),"Real README and stable release: "+slug);
   }
   check(Compatibility.project(zorst,165,null)==0,"Live MG4Zorst SWI165 support");check(Compatibility.project(zorst,69,null)==0,"Live MG4Zorst SWI69 support");check(Compatibility.project(zorst,133,null)==1,"MG4Zorst does not claim SWI133");
-  check(Compatibility.project(control,165,null)==0&&Compatibility.project(control,133,null)==0,"MG4Control live compatibility table");
+  // Upstream tables change; persistence checks use this refresh's actual supported set.
+  List<String> supported=new ArrayList<>();for(FeedParser.Repo repo:repos)if(Compatibility.project(repo.slug,165,null)==0)supported.add(repo.slug);
+  check(!supported.isEmpty(),"Fresh supported set captured");
   check(Compatibility.project("malys/EVTasker",165,null)==0,"REQUIRED: live EVTasker SWI165 support");
   check(Compatibility.project("ernestomicco2026-cell/HVAC-Clima-MG4",165,null)==0,"REQUIRED: live HVAC-Clima-MG4 SWI165 support");
   check(Compatibility.note("malys/EVTasker",165).contains("on-vehicle testing"),"EVTasker testing caveat retained");
   check(Compatibility.note("ernestomicco2026-cell/HVAC-Clima-MG4",165).contains("SWI165"),"Explicit family member is quoted");
   final Throwable[] error={null};
   for(int fw:new int[]{165,69,133}){
+   for(FeedParser.Repo repo:repos)Compatibility.verdict(Compatibility.get(repo.slug),fw);
    runOnMainSync(()->{try{set("firmware",fw);((TextView)field("firmwareButton")).setText("SWI"+fw+" · manual");for(int mode=0;mode<3;mode++){set("sortMode",mode);invoke("render",new Class[]{});LinearLayout rows=(LinearLayout)field("rows");check(((TextView)rows.getChildAt(0)).getText().toString().startsWith(Compatibility.section(0,fw)),"Firmware-specific top group SWI"+fw+" sort "+mode);
      if(fw==165){StringBuilder group=new StringBuilder();for(int j=1;j<rows.getChildCount()&&!(rows.getChildAt(j) instanceof TextView);j++)group.append(text(rows.getChildAt(j)));check(group.toString().contains("EVTasker")&&group.toString().contains("HVAC-Clima-MG4"),"REQUIRED: both requested cards in first SWI165 group, sort "+mode);}}set("sortMode",0);invoke("render",new Class[]{});}catch(Throwable e){error[0]=e;}});
    waitForIdleSync();if(error[0]!=null)throw new Exception(error[0]);screenshot("live-swi"+fw+".png");
@@ -61,14 +64,14 @@ public class LiveCompatibilityTest extends Instrumentation {
   check(Compatibility.get(zorst).checked==saved.checked&&Compatibility.projectLabel(zorst,165).contains("refresh failed"),"Failure retains timestamp and visible warning");
   check(Compatibility.asset(zorst,165,saved.tag,-1)==1,"Offline installation requires advisory warning");
   check(Compatibility.verdict(LiveCompatibility.decode(LiveCompatibility.encode(Compatibility.get(zorst))),165).state==0,"Failed refresh cache preserves previous evidence");
-  for(String slug:Arrays.asList(zorst,control,"Skittle6938/MG4Dash","malys/EVTasker","ernestomicco2026-cell/HVAC-Clima-MG4","suchhodler-boop/MG4WirelessADP"))check(Compatibility.project(slug,165,null)==0,"Offline retains supported app: "+slug);
+  for(String slug:supported)check(Compatibility.project(slug,165,null)==0,"Offline retains supported app: "+slug);
   screenshot("live-offline.png");
   getUiAutomation().executeShellCommand("svc wifi enable").close();getUiAutomation().executeShellCommand("svc data enable").close();Thread.sleep(3000);
   long recovery=System.currentTimeMillis();
   runOnMainSync(()->{try{invoke("loadStats",new Class[]{List.class},repos);}catch(Throwable e){error[0]=e;}});
   for(int i=0;i<90;i++){Thread.sleep(1000);final boolean[] done={false};runOnMainSync(()->{try{done[0]=!(Boolean)field("metricsLoading");}catch(Exception ignored){}});if(done[0])break;}
   if(error[0]!=null)throw new Exception(error[0]);
-  for(String slug:Arrays.asList(zorst,control,"Skittle6938/MG4Dash","malys/EVTasker","ernestomicco2026-cell/HVAC-Clima-MG4","suchhodler-boop/MG4WirelessADP")){
+  for(String slug:supported){
    Compatibility.Entry recovered=Compatibility.get(slug);
    check(recovered.checked>=recovery&&!Compatibility.stale(recovered)&&Compatibility.project(slug,165,null)==0,"Live recovery clears warning and confirms: "+slug);
   }

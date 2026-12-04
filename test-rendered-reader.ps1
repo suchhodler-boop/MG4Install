@@ -1,4 +1,4 @@
-param([string]$Serial='emulator-5582', [string]$Sdk="$env:LOCALAPPDATA\Android\Sdk", [string]$Jdk='C:\Program Files\Android\Android Studio1\jbr')
+param([string]$TargetPackage='com.mg4.install.emulator', [string]$Serial='emulator-5582', [string]$Sdk="$env:LOCALAPPDATA\Android\Sdk", [string]$Jdk='C:\Program Files\Android\Android Studio1\jbr')
 $ErrorActionPreference='Stop'
 $root=$PSScriptRoot
 $scratch="$root\.scratch\rendered-reader-test"
@@ -7,9 +7,9 @@ $env:PATH="$Jdk\bin;$env:PATH"
 $bt="$Sdk\build-tools\36.0.0"
 New-Item -ItemType Directory -Force "$scratch\classes","$scratch\dex" | Out-Null
 function Check([string]$step){if($LASTEXITCODE -ne 0){throw "$step failed"}}
-@'
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.mg4.install.tests"><uses-sdk android:minSdkVersion="28" android:targetSdkVersion="28"/><application android:label="Reader validation"/><instrumentation android:name="com.mg4.install.tests.RenderedReaderTest" android:targetPackage="com.mg4.install.emulator"/></manifest>
-'@ | Set-Content "$scratch\AndroidManifest.xml" -Encoding utf8
+@"
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.mg4.install.tests"><uses-sdk android:minSdkVersion="28" android:targetSdkVersion="28"/><application android:label="Reader validation"/><instrumentation android:name="com.mg4.install.tests.RenderedReaderTest" android:targetPackage="$TargetPackage"/></manifest>
+"@ | Set-Content "$scratch\AndroidManifest.xml" -Encoding utf8
 & "$Jdk\bin\javac.exe" -encoding UTF-8 -source 8 -target 8 -classpath "$Sdk\platforms\android-34\android.jar;$root\build\emulator\classes.jar" -d "$scratch\classes" "$root\tests\android\RenderedReaderTest.java"; Check 'Test compilation'
 & "$Jdk\bin\jar.exe" cf "$scratch\test.jar" -C "$scratch\classes" .; Check 'Test jar'
 & "$bt\d8.bat" --lib "$Sdk\platforms\android-34\android.jar" --classpath "$root\build\emulator\classes.jar" --min-api 28 --output "$scratch\dex" "$scratch\test.jar"; Check 'Dex'

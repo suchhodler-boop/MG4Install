@@ -20,7 +20,7 @@ public class ReaderLoadingTest extends Instrumentation {
  public void onCreate(Bundle args){super.onCreate(args);start();}
  public void onStart(){Bundle result=new Bundle();CountDownLatch hold=new CountDownLatch(1);try{
   activity=startActivitySync(new Intent().setClassName(getTargetContext().getPackageName(),"com.mg4.install.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-  ExecutorService worker=(ExecutorService)field("worker");CountDownLatch entered=new CountDownLatch(1);
+  ExecutorService worker=(ExecutorService)field("readerWorker");CountDownLatch entered=new CountDownLatch(1);
   worker.submit(()->{entered.countDown();try{hold.await(45,TimeUnit.SECONDS);}catch(InterruptedException ignored){}});
   check(entered.await(45,TimeUnit.SECONDS),"Worker became available");
   final Dialog[] original=new Dialog[1];final int[] generation=new int[1];final Future<?>[] task=new Future<?>[1];final Throwable[] error=new Throwable[1];

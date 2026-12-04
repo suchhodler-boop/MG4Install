@@ -84,3 +84,14 @@ All task emulator files and bounded logs are kept in the project scratch directo
 - Passed 13 rendering checks for headings, emphasis, lists, tables, code, links, local anchors, relative images, HTML badges, entities and removal of active HTML. An additional two checks passed against the live camera README.
 - All 17 existing Android loading/repeated-tap/cancellation/stale-response/retry checks passed. Live camera README rendered in a WebView with JavaScript and file access disabled. Final renderer also tested in the API30 emulator; physical Android9 validation remains with the user.
 - Existing feed, 49 compatibility/ranking and 42 updater/feed checks passed. Signed car and emulator builds verified.
+
+## Version 1.5.5 — system-UID reader and responsive startup (4 December 2026)
+
+- Confirmed the production manifest uses android.uid.system. The ordinary Google API30 emulator cannot install the car signature under that shared UID, so a separate AOSP Android9/API28 x86_64 image was downloaded and checksum-verified entirely under E:.
+- Installed the actual signed car APK on the API28 emulator; dumpsys and instrumentation confirmed UID 1000. A direct WebView construction probe reproduced Android's privileged-process prohibition. The native replacement rendered the live camera README and prepared simple Markdown, HTML and table content without WebView. Screenshot visually inspected.
+- All 17 reader loading/repeated-tap/cancellation/stale-response/retry checks passed under Android9 UID1000.
+- Startup responsiveness test seeded 1,702,111 bytes of cached evidence. Activity launch took 438 ms, worst 16-ms UI heartbeat gap was 301 ms over 1,193 ticks. About could be opened during background parsing. This is emulator timing, not a measurement on the physical car.
+- Cached JSON decoding and uncached verdict parsing now run off the UI thread; per-project refresh completions only update progress/data, with one final grid rebuild. Reader requests have their own executor. Native document rows are lazy, with images downloaded only on request and bounded to 5 MiB.
+- Parser/feed checks, 49 firmware/ranking checks, 42 updater/feed checks and 13 Markdown checks passed. Both signed APK builds verified.
+- MG4Control's live README changed from the prior explicit support table to a feature matrix. Updated the offline/recovery regression to capture the current supported set instead of hardcoding the old six projects; production compatibility parsing was not changed.
+- Final API28 UID1000 live integration: all 53 checks passed against 34 GitHub projects in 12,623 ms, including SWI165/69/133 grouping and real offline/recovery. Task emulator and isolated ADB server stopped after validation; emulator logs remained below 10 MiB.
