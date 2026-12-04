@@ -26,7 +26,7 @@ public class ReaderLoadingTest extends Instrumentation {
   final Dialog[] original=new Dialog[1];final int[] generation=new int[1];final Future<?>[] task=new Future<?>[1];final Throwable[] error=new Throwable[1];
   ui(()->{try{
    read(false,"suchhodler-boop/MG4Install");original[0]=(Dialog)field("projectReader");generation[0]=(Integer)field("projectReadGeneration");task[0]=(Future<?>)field("projectReadTask");
-   check(original[0].isShowing(),"Reader immediately visible");check(text(original[0].getWindow().getDecorView()).contains("Loading README from GitHub"),"Loading feedback before network completes");
+   check(original[0].isShowing(),"Reader immediately visible");check(text(original[0].getWindow().getDecorView()).contains("Loading README"),"Loading feedback before network completes");
    read(false,"suchhodler-boop/MG4Install");read(true,"suchhodler-boop/MG4Install");check(field("projectReader")==original[0],"Rapid taps reuse one window");check(field("projectReadTask")==task[0],"Rapid taps do not queue more fetches");
   }catch(Throwable e){error[0]=e;}});
   waitForIdleSync();if(error[0]!=null)throw new Exception(error[0]);
@@ -39,7 +39,7 @@ public class ReaderLoadingTest extends Instrumentation {
    check(!(Boolean)invoke("currentProjectRead",new Class[]{Dialog.class,int.class},original[0],generation[0]),"Late response from previous reader rejected");
   }catch(Throwable e){error[0]=e;}});
   if(error[0]!=null)throw new Exception(error[0]);hold.countDown();
-  boolean complete=false;for(int i=0;i<40;i++){Thread.sleep(1000);final boolean[] done={false};ui(()->{try{Dialog d=(Dialog)field("projectReader");String body=text(d.getWindow().getDecorView());done[0]=!body.contains("Loading release notes from GitHub");}catch(Exception e){error[0]=e;}});if(error[0]!=null)throw new Exception(error[0]);if(done[0]){complete=true;break;}}
+  boolean complete=false;for(int i=0;i<40;i++){Thread.sleep(1000);final boolean[] done={false};ui(()->{try{Dialog d=(Dialog)field("projectReader");String body=text(d.getWindow().getDecorView());done[0]=!body.contains("Loading release notes");}catch(Exception e){error[0]=e;}});if(error[0]!=null)throw new Exception(error[0]);if(done[0]){complete=true;break;}}
   check(complete,"Loading resolves to text or recoverable error");
   ui(()->{try{Dialog d=(Dialog)field("projectReader");check(d!=original[0]&&d.isShowing(),"Completion stays in active reader");d.dismiss();}catch(Throwable e){error[0]=e;}});
   waitForIdleSync();if(error[0]!=null)throw new Exception(error[0]);check(field("projectReader")==null,"One dismissal closes completed reader");

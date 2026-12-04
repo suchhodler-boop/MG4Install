@@ -17,8 +17,9 @@ and always includes [MG4Zorst](https://github.com/suchhodler-boop/MG4Zorst),
 [EVTasker](https://github.com/malys/EVTasker),
 [EVABRPUploader](https://github.com/malys/EVABRPUploader),
 [EVChargePilot](https://github.com/malys/EVChargePilot),
-[EVLauncher](https://github.com/malys/EVLauncher), and
-[EVSwipe](https://github.com/malys/EVSwipe). Repository
+[EVLauncher](https://github.com/malys/EVLauncher),
+[EVSwipe](https://github.com/malys/EVSwipe), and
+[MG4Link](https://github.com/Skittle6938/MG4Link). Repository
 names are deduplicated without regard to capitalization, so adding any of these to
 the upstream list does not create another card. Supplemental apps are also
 present when browsing the saved feed offline.
@@ -33,7 +34,8 @@ present when browsing the saved feed offline.
   See [how compatibility works](COMPATIBILITY.md).
 - Automatic SWI detection with a visible manual override. Compatibility is
   advisory: unverified or incompatible apps show **Install anyway**, not a block.
-- In-app README/release-note reader with immediate loading feedback, a single window, cancellation and retry; large dark dialogs.
+- In-app README/release-note reader with centred loading feedback, a single window, cancellation and retry; large dark dialogs. **Load all images** downloads pictures and badges in the background with progress and retry for failures.
+- A central spinner and project counter show refresh progress; **Browse saved apps** lets you use the saved catalog while refresh continues.
 - APKs published directly in repositories are supported when no eligible
   release APK exists. Projects without an APK retain their source information.
 

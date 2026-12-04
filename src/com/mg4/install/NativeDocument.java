@@ -10,6 +10,7 @@ import android.widget.*;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.*;
 import java.util.*;
+import java.io.*;
 import java.util.concurrent.*;
 /** Native document rows: safe for the system UID, no browser engine required. */
 public final class NativeDocument extends ListView {
@@ -50,11 +51,49 @@ public final class NativeDocument extends ListView {
  final Map<String,Bitmap> imageCache=new LinkedHashMap<>();
  final Set<String> loadingImages=new HashSet<>();
  final Map<String,String> imageErrors=new HashMap<>();
- boolean closed;
+ volatile boolean closed;
+ final Set<String> availableImages=new HashSet<>();
+ final Map<String,File> imageFiles=new HashMap<>(); // Worker-owned, cleared after pending tasks stop.
+ final Set<String> imageUrls=new LinkedHashSet<>();
+ long diskBytes;
+ boolean loadAll;
+ TextView allImagesButton;
+ void changed(){((BaseAdapter)getAdapter()).notifyDataSetChanged();updateImageButton();}
+ public void bindImageButton(TextView button){allImagesButton=button;button.setVisibility(imageUrls.isEmpty()?View.GONE:View.VISIBLE);button.setOnClickListener(v->loadAllImages());updateImageButton();}
+ void updateImageButton(){if(allImagesButton==null)return;boolean busy=!loadingImages.isEmpty();allImagesButton.setEnabled(!busy);allImagesButton.setText(busy?"Loading images · "+availableImages.size()+" / "+imageUrls.size():availableImages.containsAll(imageUrls)?"All images loaded":loadAll?"Retry missing images ("+imageErrors.size()+")":"Load all images ("+imageUrls.size()+")");if(!busy&&availableImages.containsAll(imageUrls))allImagesButton.setEnabled(false);}
+ public void loadAllImages(){if(closed)return;loadAll=true;for(String url:imageUrls)if(!availableImages.contains(url))requestImage(url);updateImageButton();}
+ void requestImage(String url){
+  if(closed||!loadingImages.add(url))return;
+  imageErrors.remove(url);updateImageButton();
+  images.execute(()->{
+   if(closed)return;
+   Bitmap bitmap=null;
+   try{
+    File file=imageFiles.get(url);
+    bitmap=file==null?DocumentImage.load(url):BitmapFactory.decodeFile(file.getAbsolutePath());
+    if(bitmap==null)throw new IOException("Image unavailable");
+    if(closed){bitmap.recycle();return;}
+    if(file==null){
+     file=File.createTempFile("readme-", ".png",getContext().getCacheDir());
+     try(FileOutputStream out=new FileOutputStream(file)){if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException("Could not cache image");}
+     catch(Exception e){file.delete();throw e;}
+     if(diskBytes+file.length()>64L*1024*1024){file.delete();throw new IOException("Document image cache is full");}
+     diskBytes+=file.length();imageFiles.put(url,file);
+    }
+    final Bitmap ready=bitmap;
+    post(()->{if(closed){ready.recycle();return;}loadingImages.remove(url);availableImages.add(url);
+     long bytes=ready.getAllocationByteCount();for(Bitmap b:imageCache.values())bytes+=b.getAllocationByteCount();
+     Iterator<Bitmap> it=imageCache.values().iterator();while(bytes>32L*1024*1024&&it.hasNext()){bytes-=it.next().getAllocationByteCount();it.remove();}
+     imageCache.put(url,ready);changed();});
+   }catch(Exception failure){if(bitmap!=null)bitmap.recycle();post(()->{if(!closed){loadingImages.remove(url);String message=failure.getMessage();imageErrors.put(url,message==null?"Image unavailable":message);changed();}});}
+  });
+ }
+
  int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
  TextView label(CharSequence s){TextView t=new TextView(getContext());t.setText(s);t.setTextSize(22);t.setTextColor(0xfff0f4f6);t.setLinkTextColor(0xff45d5a6);t.setMovementMethod(LinkMovementMethod.getInstance());t.setPadding(dp(12),dp(10),dp(12),dp(10));t.setLineSpacing(dp(3),1);return t;}
  public NativeDocument(Context context,List<Block> blocks){
   super(context);setTag("native-document");setBackgroundColor(0xff16191f);setDivider(null);setCacheColorHint(0xff16191f);
+  for(Block b:blocks)if(b.url!=null)imageUrls.add(b.url);
   setAdapter(new BaseAdapter(){
    public int getCount(){return blocks.size();}
    public Object getItem(int i){return blocks.get(i);}
@@ -73,16 +112,12 @@ public final class NativeDocument extends ListView {
     String error=imageErrors.get(b.url);
     TextView load=label(loadingImages.contains(b.url)?"Loading image…":error!=null?error+" · tap to retry":"View image · "+(b.alt.isEmpty()?"project image":b.alt));
     load.setTextColor(0xff45d5a6);load.setMinHeight(dp(56));load.setEnabled(!loadingImages.contains(b.url));box.addView(load);
-    load.setOnClickListener(v->{if(closed||!loadingImages.add(b.url))return;imageErrors.remove(b.url);notifyDataSetChanged();images.execute(()->{
-     try{
-      Bitmap bitmap=DocumentImage.load(b.url);
-      post(()->{if(closed){bitmap.recycle();return;}loadingImages.remove(b.url);if(imageCache.size()>=4)imageCache.remove(imageCache.keySet().iterator().next());imageCache.put(b.url,bitmap);notifyDataSetChanged();});
-     }catch(Exception failure){post(()->{if(!closed){loadingImages.remove(b.url);String message=failure.getMessage();imageErrors.put(b.url,message==null?"Image unavailable":message);notifyDataSetChanged();}});}
-    });});
+    load.setOnClickListener(v->{requestImage(b.url);notifyDataSetChanged();});
+    if(availableImages.contains(b.url)&&!loadingImages.contains(b.url)&&error==null)requestImage(b.url);
     return box;
    }
   });
  }
  void addImage(LinearLayout box,Bitmap bitmap){ImageView image=new ImageView(getContext());image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setImageBitmap(bitmap);int available=Math.max(1,(getWidth()>0?getWidth():getResources().getDisplayMetrics().widthPixels)-dp(24));float scale=Math.min(1f,Math.min((float)available/bitmap.getWidth(),(float)dp(700)/bitmap.getHeight()));box.addView(image,new LinearLayout.LayoutParams(Math.max(1,Math.round(bitmap.getWidth()*scale)),Math.max(1,Math.round(bitmap.getHeight()*scale))));}
- public void close(){closed=true;images.shutdownNow();imageCache.clear();setAdapter(null);}
+ public void close(){if(closed)return;closed=true;images.execute(()->{for(File file:imageFiles.values())file.delete();imageFiles.clear();});images.shutdown();imageCache.clear();setAdapter(null);}
 }

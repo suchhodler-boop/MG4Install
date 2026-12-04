@@ -103,3 +103,13 @@ All task emulator files and bounded logs are kept in the project scratch directo
 - Release-note fetching uses the public releases page after API failure and skips the API when its limit is already known. Public HTML parsing retains release headings, prerelease labels and formatted note bodies, with a maximum ten releases.
 - Passed 14 live image/release checks on the actual car APK, Android9/API28 UID1000: camera PNG, camera GIF preview, live SVG badge, PNG/SVG UI row redraws, API-limit simulation with real public notes for camera/Zorst/EVTasker, known-limit API skip, empty/unrecognised page handling, and native release-note display. SVG and notes screenshots visually inspected.
 - Existing 17 reader loading/cancellation/retry checks, 49 compatibility/ranking checks, 42 updater/feed checks, feed parser tests and 13 Markdown checks passed. Car and emulator APK signatures verified.
+
+## Version 1.5.7 — centred loading, all images and MG4Link
+
+- Added a central animated spinner, large startup message, refresh stage and project counter. Browse saved apps dismisses the overlay while background refresh continues. README/release loading uses the same centred presentation.
+- Added Skittle6938/MG4Link to supplemental sources with case-insensitive deduplication. Description directs users to firmware-specific wireless restrictions rather than asserting broad compatibility.
+- Parser tests, 49 firmware/ranking checks, 44 updater/feed checks and 13 Markdown checks passed. Android9 preview checks verified the overlay hides after live refresh, browsing dismisses it, and MG4Link appears exactly once. Captured staged startup/README loading screenshots at 1920x720.
+- User approved the emulator preview before publication. The final car APK passed the loading lifecycle, saved-app browsing and MG4Link deduplication checks on Android 9/API28 under UID 1000.
+- Added Load all images with progress, URL deduplication, retries and background decoding. Per-document disk cache is capped at 64 MiB, decoded bitmap cache at 32 MiB; closing skips queued loads and cleans temporary files.
+- Passed 22 live image/release checks on the signed car APK, including all 25 unique images in the current camera README, SVG/PNG/GIF bulk loading, duplicate URLs, cache reload after bitmap eviction and idempotent cleanup. Screenshot of the completed bulk load visually inspected.
+- Passed 17 reader loading/repeated-tap/cancellation/stale-result/retry checks. Both APK signatures verified.

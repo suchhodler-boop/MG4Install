@@ -14,6 +14,7 @@ public final class FeedSources {
   add(all,"malys/EVChargePilot","Read-only live energy dashboard and local trip analyser.");
   add(all,"malys/EVLauncher","Lightweight replacement home launcher with read-only vehicle telemetry.");
   add(all,"malys/EVSwipe","Swipe launcher and overlay for quick access to apps.");
+  add(all,"Skittle6938/MG4Link","Android Auto for the MG4, with wireless and USB connections. Wireless support depends on firmware revision; check the README.");
   return new ArrayList<>(all.values());
  }
  static void add(Map<String,FeedParser.Repo> all,String slug,String description){all.putIfAbsent(slug.toLowerCase(Locale.ROOT),new FeedParser.Repo(slug,description));}

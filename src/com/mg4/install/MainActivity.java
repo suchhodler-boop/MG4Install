@@ -22,6 +22,7 @@ public class MainActivity extends Activity {
     final ExecutorService readerWorker=Executors.newSingleThreadExecutor();
     final ExecutorService renderWorker=Executors.newSingleThreadExecutor();
     boolean initializing=true;int renderGeneration=0;
+    LinearLayout loadingPanel;TextView loadingDetail,loadingProgress,browseSaved;boolean loadingDismissed;
     final ExecutorService metricsWorker=Executors.newSingleThreadExecutor();
     final ExecutorService evidenceWorkers=Executors.newFixedThreadPool(3);
     final Map<String,Ranking.Stats> stats=new HashMap<>();
@@ -74,16 +75,31 @@ public class MainActivity extends Activity {
         header.addView(button("↻  Refresh",false,()->refresh()));space(header,10);updateButton=button("Updates",false,()->updateSettings());header.addView(updateButton);space(header,10);header.addView(button("About",false,()->about()));space(header,10);header.addView(button("×",false,()->finish()));
         root.addView(header,new LinearLayout.LayoutParams(-1,dp(64)));
         View line=new View(this);line.setBackgroundColor(0xff303c41);LinearLayout.LayoutParams rule=new LinearLayout.LayoutParams(-1,dp(1));rule.topMargin=dp(16);rule.bottomMargin=dp(18);root.addView(line,rule);
+        LinearLayout catalogue=new LinearLayout(this);catalogue.setOrientation(1);
         LinearLayout tools=horizontal();LinearLayout heading=new LinearLayout(this);heading.setOrientation(1);
         TextView h=text("Your MG4. More possibilities.",23,TEXT);h.setTypeface(Typeface.create("sans-serif-medium",0));heading.addView(h);
         sync=text("Connecting to hojnikb / mg4-apps…",12,MUTED);sync.setPadding(0,dp(5),0,0);heading.addView(sync);tools.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
         search=new EditText(this);search.setSingleLine(true);search.setTextSize(22);search.setTextColor(TEXT);search.setHintTextColor(MUTED);search.setHint("Search apps or developers");search.setPadding(dp(16),0,dp(12),0);search.setBackground(shape(PANEL,9));tools.addView(search,new LinearLayout.LayoutParams(dp(340),dp(64)));
         search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){query=s.toString().toLowerCase(Locale.ROOT);render();}public void afterTextChanged(Editable e){}});
-        root.addView(tools);count=text("COMMUNITY APPS",11,ACCENT);count.setLetterSpacing(.15f);count.setPadding(0,dp(19),0,dp(11));root.addView(count);
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);rows=new LinearLayout(this);rows.setOrientation(1);scroll.addView(rows);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        catalogue.addView(tools);count=text("COMMUNITY APPS",11,ACCENT);count.setLetterSpacing(.15f);count.setPadding(0,dp(19),0,dp(11));catalogue.addView(count);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);rows=new LinearLayout(this);rows.setOrientation(1);scroll.addView(rows);catalogue.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        FrameLayout stage=new FrameLayout(this);stage.addView(catalogue,new FrameLayout.LayoutParams(-1,-1));
+        loadingPanel=new LinearLayout(this);loadingPanel.setOrientation(1);loadingPanel.setGravity(Gravity.CENTER);loadingPanel.setBackgroundColor(BG);loadingPanel.setClickable(true);
+        ProgressBar spinner=new ProgressBar(this);spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(ACCENT));loadingPanel.addView(spinner,new LinearLayout.LayoutParams(dp(76),dp(76)));
+        TextView loadingTitle=text("Loading your MG4 apps",32,TEXT);loadingTitle.setTypeface(Typeface.create("sans-serif-medium",0));loadingTitle.setGravity(Gravity.CENTER);loadingTitle.setPadding(0,dp(26),0,dp(8));loadingPanel.addView(loadingTitle);
+        loadingDetail=text("Loading saved apps…",20,MUTED);loadingDetail.setGravity(Gravity.CENTER);loadingPanel.addView(loadingDetail);
+        loadingProgress=text("",17,ACCENT);loadingProgress.setGravity(Gravity.CENTER);loadingProgress.setPadding(0,dp(12),0,dp(24));loadingPanel.addView(loadingProgress);
+        browseSaved=button("Browse saved apps",false,()->{loadingDismissed=true;loadingPanel.setVisibility(View.GONE);});loadingPanel.addView(browseSaved,new LinearLayout.LayoutParams(dp(300),dp(64)));browseSaved.setVisibility(View.GONE);
+        stage.addView(loadingPanel,new FrameLayout.LayoutParams(-1,-1));root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout footer=horizontal();status=text("Tap Install to download an app.",12,MUTED);status.setMaxLines(2);footer.addView(status,new LinearLayout.LayoutParams(0,dp(60),1));status.setGravity(Gravity.CENTER_VERTICAL);
         cancelDownload=button("Cancel download",false,()->{if(InstallService.canCancelDownload())startService(new Intent(this,InstallService.class).setAction("cancel"));});cancelDownload.setVisibility(View.GONE);footer.addView(cancelDownload);root.addView(footer);
     }
+    void showLoading(String detail,String progress){
+        if(loadingPanel==null)return;
+        loadingDetail.setText(detail);loadingProgress.setText(progress);browseSaved.setVisibility(repos.isEmpty()?View.GONE:View.VISIBLE);
+        loadingPanel.setVisibility(loadingDismissed?View.GONE:View.VISIBLE);
+    }
+    void hideLoading(){if(loadingPanel!=null)loadingPanel.setVisibility(View.GONE);}
     void showStatus(){cancelDownload.setVisibility(InstallService.canCancelDownload()?View.VISIBLE:View.GONE);status.setText(getSharedPreferences("state",0).getString("status","Tap Install to download an app."));}
     void render(){
         if(rows==null||initializing||isDestroyed())return;
@@ -143,10 +159,10 @@ public class MainActivity extends Activity {
         if(isFinishing()||isDestroyed())return;
         final int generation=++projectReadGeneration;
         final String kind=releases?"release notes":"README";
-        LinearLayout content=new LinearLayout(this);content.setTag("document-reader");content.setOrientation(1);content.setPadding(dp(18),dp(18),dp(18),dp(18));
-        LinearLayout loadingRow=horizontal();ProgressBar spinner=new ProgressBar(this);spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(ACCENT));loadingRow.addView(spinner,new LinearLayout.LayoutParams(dp(48),dp(48)));space(loadingRow,20);
-        loadingRow.addView(text("Loading "+kind+" from GitHub…",20,TEXT));content.addView(loadingRow);
-        TextView hint=text("Please wait. You can close this window to cancel.",18,MUTED);hint.setPadding(0,dp(18),0,0);content.addView(hint);
+        LinearLayout content=new LinearLayout(this);content.setTag("document-reader");content.setOrientation(1);content.setGravity(Gravity.CENTER);content.setPadding(dp(18),dp(18),dp(18),dp(18));
+        LinearLayout loadingRow=new LinearLayout(this);loadingRow.setOrientation(1);loadingRow.setGravity(Gravity.CENTER);ProgressBar spinner=new ProgressBar(this);spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(ACCENT));loadingRow.addView(spinner,new LinearLayout.LayoutParams(dp(76),dp(76)));
+        TextView readerTitle=text("Loading "+kind,30,TEXT);readerTitle.setGravity(Gravity.CENTER);readerTitle.setPadding(0,dp(26),0,dp(10));loadingRow.addView(readerTitle);content.addView(loadingRow);
+        TextView hint=text("Getting the latest version from GitHub…",18,MUTED);hint.setGravity(Gravity.CENTER);hint.setPadding(0,dp(18),0,0);content.addView(hint);
         final Dialog reader=new AppDialog(this).setTitle(r.name()+(releases?" · Release notes":" · README")).setView(content).setPositiveButton("Close",null).show();
         projectReader=reader;
         reader.setOnDismissListener(d->{
@@ -161,7 +177,7 @@ public class MainActivity extends Activity {
             final List<NativeDocument.Block> body=NativeDocument.prepare(MarkdownDocument.render(result.length()>200000?result.substring(0,200000)+"\n[Text truncated]":result,r.slug));
             runOnUiThread(()->{
                 if(!currentProjectRead(reader,generation))return;
-                try{content.removeAllViews();content.addView(new NativeDocument(this,body),new LinearLayout.LayoutParams(-1,-1));status.setText("Project information loaded");}
+                try{content.setGravity(Gravity.TOP);content.removeAllViews();NativeDocument document=new NativeDocument(this,body); TextView loadImages=button("Load all images",false,()->{});document.bindImageButton(loadImages);content.addView(loadImages,new LinearLayout.LayoutParams(-1,dp(56)));content.addView(document,new LinearLayout.LayoutParams(-1,0,1));status.setText("Project information loaded");}
                 catch(RuntimeException failure){content.removeAllViews();content.addView(text("Couldn’t display this document. Please retry.",18,TEXT));}
             });
         }catch(Exception|LinkageError e){runOnUiThread(()->{
@@ -173,7 +189,7 @@ public class MainActivity extends Activity {
     boolean currentProjectRead(Dialog reader,int generation){
         return !isFinishing()&&!isDestroyed()&&projectReader==reader&&reader.isShowing()&&projectReadGeneration==generation;
     }
-    void refresh(){if(initializing||loading||metricsLoading)return;loading=true;sync.setText("Syncing live GitHub list…");worker.execute(()->{try{List<FeedParser.Repo> fresh=Network.feed();JSONArray a=new JSONArray();for(FeedParser.Repo r:fresh){JSONObject o=new JSONObject();o.put("slug",r.slug);o.put("description",r.description);a.put(o);}getSharedPreferences("feed",0).edit().putString("data",a.toString()).putLong("time",System.currentTimeMillis()).apply();runOnUiThread(()->{repos.clear();repos.addAll(fresh);loading=false;sync.setText("● Live from GitHub  ·  "+fresh.size()+" projects  ·  just updated");render();loadStats(new ArrayList<>(fresh));});}catch(Exception e){runOnUiThread(()->{loading=false;sync.setText("Offline / sync unavailable · showing saved feed");status.setText(e.getMessage());loadStats(new ArrayList<>(repos));});}});}
+    void refresh(){if(initializing||loading||metricsLoading)return;loading=true;loadingDismissed=false;showLoading("Getting the latest projects from GitHub","");sync.setText("Syncing live GitHub list…");worker.execute(()->{try{List<FeedParser.Repo> fresh=Network.feed();JSONArray a=new JSONArray();for(FeedParser.Repo r:fresh){JSONObject o=new JSONObject();o.put("slug",r.slug);o.put("description",r.description);a.put(o);}getSharedPreferences("feed",0).edit().putString("data",a.toString()).putLong("time",System.currentTimeMillis()).apply();runOnUiThread(()->{repos.clear();repos.addAll(fresh);loading=false;sync.setText("● Live from GitHub  ·  "+fresh.size()+" projects  ·  just updated");render();loadStats(new ArrayList<>(fresh));});}catch(Exception e){runOnUiThread(()->{loading=false;sync.setText("Offline / sync unavailable · showing saved feed");status.setText(e.getMessage());loadStats(new ArrayList<>(repos));});}});}
     List<FeedParser.Repo> readCache(){List<FeedParser.Repo> saved=new ArrayList<>();try{JSONArray a=new JSONArray(getSharedPreferences("feed",0).getString("data","[]"));for(int i=0;i<a.length();i++){JSONObject o=a.getJSONObject(i);saved.add(new FeedParser.Repo(o.getString("slug"),o.getString("description")));}}catch(Exception ignored){}return FeedSources.merge(saved);}
     void resolve(FeedParser.Repo repo){
 
@@ -220,7 +236,7 @@ public class MainActivity extends Activity {
     void loadStats(List<FeedParser.Repo> snapshot){
         if(metricsLoading)return;metricsLoading=true;LiveCompatibility.apiLimited=false;
         final int selectedFirmware=firmware;final long began=android.os.SystemClock.elapsedRealtime();
-        sync.setText("Checking GitHub compatibility · 0 / "+snapshot.size());
+        sync.setText("Checking GitHub compatibility · 0 / "+snapshot.size());showLoading("Checking firmware compatibility","0 of "+snapshot.size()+" projects checked");
         metricsWorker.execute(()->{
             CompletionService<EvidenceCheck> completed=new ExecutorCompletionService<>(evidenceWorkers);
             List<Future<EvidenceCheck>> tasks=new ArrayList<>();Map<String,Compatibility.Entry> pending=new LinkedHashMap<>();JSONArray savedEvidence=new JSONArray();
@@ -240,7 +256,7 @@ public class MainActivity extends Activity {
                     Future<EvidenceCheck> ready=completed.poll(remaining,TimeUnit.MILLISECONDS);if(ready==null)break;
                     EvidenceCheck check=ready.get();pending.remove(check.slug);if(!check.evidence.error.isEmpty())errors++;
                     savedEvidence.put(LiveCompatibility.encode(check.evidence));final int progress=++done;
-                    runOnUiThread(()->{if(isDestroyed())return;Compatibility.put(check.evidence);if(check.result!=null&&check.result.stats!=null)stats.put(check.slug,check.result.stats);sync.setText("Checking GitHub compatibility · "+progress+" / "+snapshot.size());});
+                    runOnUiThread(()->{if(isDestroyed())return;Compatibility.put(check.evidence);if(check.result!=null&&check.result.stats!=null)stats.put(check.slug,check.result.stats);sync.setText("Checking GitHub compatibility · "+progress+" / "+snapshot.size());showLoading("Checking firmware compatibility",progress+" of "+snapshot.size()+" projects checked");});
                 }
                 for(Map.Entry<String,Compatibility.Entry> unfinished:pending.entrySet()){
                     Compatibility.Entry old=unfinished.getValue();final Compatibility.Entry next=new Compatibility.Entry(unfinished.getKey(),old.readme,old.release,old.tag,old.readmeText,old.releaseText,old.checked,"Live check timed out. Refresh to try again.");
@@ -248,9 +264,9 @@ public class MainActivity extends Activity {
                 }
                 getSharedPreferences("compatibility_live",0).edit().putString("data",savedEvidence.toString()).apply();
                 final int failed=errors;final long seconds=(android.os.SystemClock.elapsedRealtime()-began)/1000;
-                runOnUiThread(()->{metricsLoading=false;if(isDestroyed())return;try{JSONObject saved=new JSONObject();for(Map.Entry<String,Ranking.Stats> e:stats.entrySet())saved.put(e.getKey(),Popularity.encode(e.getValue()));getSharedPreferences("popularity",0).edit().putString("data",saved.toString()).apply();}catch(Exception ignored){}render();sync.setText("GitHub check · "+seconds+"s · "+(failed==0?(LiveCompatibility.apiLimited?"complete; saved download counts":"complete"):failed+" couldn’t refresh; last known results retained"));});
+                runOnUiThread(()->{metricsLoading=false;if(isDestroyed())return;hideLoading();try{JSONObject saved=new JSONObject();for(Map.Entry<String,Ranking.Stats> e:stats.entrySet())saved.put(e.getKey(),Popularity.encode(e.getValue()));getSharedPreferences("popularity",0).edit().putString("data",saved.toString()).apply();}catch(Exception ignored){}render();sync.setText("GitHub check · "+seconds+"s · "+(failed==0?(LiveCompatibility.apiLimited?"complete; saved download counts":"complete"):failed+" couldn’t refresh; last known results retained"));});
             }catch(InterruptedException cancelled){Thread.currentThread().interrupt();}
-            catch(Exception failure){runOnUiThread(()->{metricsLoading=false;if(!isDestroyed())sync.setText("Compatibility refresh interrupted · tap Refresh to retry");});}
+            catch(Exception failure){runOnUiThread(()->{metricsLoading=false;if(!isDestroyed()){hideLoading();sync.setText("Compatibility refresh interrupted · tap Refresh to retry");}});}
             finally{for(Future<EvidenceCheck> task:tasks)if(!task.isDone())task.cancel(true);}
         });
     }
@@ -293,7 +309,7 @@ public class MainActivity extends Activity {
     }
     void about(){
         LinearLayout content=new LinearLayout(this);content.setOrientation(1);content.setPadding(dp(24),dp(10),dp(24),dp(10));
-        TextView info=text("A live collection from hojnikb / mg4-apps, plus MG4Zorst, MG4WirelessADP, Rivela360 and the EVSuite apps EVTasker, EVABRPUploader, EVChargePilot, EVLauncher and EVSwipe. Duplicate projects appear once.\n\nRecommended order uses editorial usefulness, GitHub APK download counts and stable-release age. Counts cover up to 100 releases (including prereleases); + means a lower bound. Downloads are not unique users. Missing stats are not treated as zero. Compatibility groups always come first. Compatibility is read live from upstream READMEs and the latest stable APK release notes for your selected firmware. Explicit support lists and tables are recognised; ambiguous prose remains unverified. Tap the label for the source excerpt and fetch time. Refresh rechecks GitHub. Saved results over 24 hours old are labelled as saved. Failed refreshes keep the last successful result with an amber warning; no previous result means compatibility is unavailable. Installation still warns when evidence is stale. Documentation is not a test of your car or every APK variant. Tap a compatibility label for evidence.\n\nLicensed under GNU GPL version 3 (GPL-3.0-only). Source: github.com/suchhodler-boop/MG4Install.\n\nMG4Zorst-inspired design. Installer adapted from Skittle6938/MG4Dash under GPL-3.0.\n\nSystem installation requires compatible MG4 platform firmware. Use while parked.",15,TEXT);content.addView(info);
+        TextView info=text("A live collection from hojnikb / mg4-apps, plus MG4Zorst, MG4WirelessADP, Rivela360, MG4Link and the EVSuite apps EVTasker, EVABRPUploader, EVChargePilot, EVLauncher and EVSwipe. Duplicate projects appear once.\n\nRecommended order uses editorial usefulness, GitHub APK download counts and stable-release age. Counts cover up to 100 releases (including prereleases); + means a lower bound. Downloads are not unique users. Missing stats are not treated as zero. Compatibility groups always come first. Compatibility is read live from upstream READMEs and the latest stable APK release notes for your selected firmware. Explicit support lists and tables are recognised; ambiguous prose remains unverified. Tap the label for the source excerpt and fetch time. Refresh rechecks GitHub. Saved results over 24 hours old are labelled as saved. Failed refreshes keep the last successful result with an amber warning; no previous result means compatibility is unavailable. Installation still warns when evidence is stale. Documentation is not a test of your car or every APK variant. Tap a compatibility label for evidence.\n\nLicensed under GNU GPL version 3 (GPL-3.0-only). Source: github.com/suchhodler-boop/MG4Install.\n\nMG4Zorst-inspired design. Installer adapted from Skittle6938/MG4Dash under GPL-3.0.\n\nSystem installation requires compatible MG4 platform firmware. Use while parked.",15,TEXT);content.addView(info);
         CheckBox choice=new CheckBox(this);choice.setText("Include prerelease APKs");choice.setTextColor(TEXT);choice.setTextSize(22);choice.setChecked(beta);choice.setPadding(0,dp(15),0,0);choice.setOnCheckedChangeListener((v,checked)->{beta=checked;getPreferences(0).edit().putBoolean("beta",beta).apply();});content.addView(choice);
         ScrollView aboutScroll=new ScrollView(this);aboutScroll.addView(content);new AppDialog(this).setTitle("MG4 Install "+SelfUpdater.version(this)).setView(aboutScroll).setPositiveButton("Done",null).setNeutralButton("GPL-3.0 license",(d,w)->showLicense()).show();
     }
