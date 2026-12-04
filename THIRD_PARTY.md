@@ -8,3 +8,5 @@ Supplemental EVSuite source selection and descriptions follow the GPL-3.0 fork
 Markdown rendering uses commonmark-java 0.21.0 (core, GFM tables and strikethrough), BSD 2-Clause: https://github.com/commonmark/commonmark-java .
 HTML sanitization uses jsoup 1.21.2, MIT: https://jsoup.org/ .
 Pinned binaries, corresponding source jars, upstream license notices and SHA-256 hashes are in libs/. Library licenses are also included in APK assets/licenses/.
+
+Native SVG decoding uses AndroidSVG 1.4 by Paul LeBeau (Apache-2.0): https://github.com/BigBadaboom/androidsvg . Binary, corresponding sources, license and checksum are in libs/. No WebView or external-file resolver is used.

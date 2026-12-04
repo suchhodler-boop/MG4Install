@@ -15,7 +15,7 @@ public final class Network {
         c.setRequestProperty("User-Agent","MG4-Install/1.0");
         c.setRequestProperty("Accept",u.getHost().equals("api.github.com")?"application/vnd.github+json":"*/*");
         int code=c.getResponseCode();
-        if(code!=200) { c.disconnect(); throw new IOException(code==403||code==429?"GitHub request limit reached. Please try again later.":"GitHub returned HTTP "+code); }
+        if(code!=200) { c.disconnect(); throw new IOException((code==403||code==429)&&u.getHost().equals("api.github.com")?"GitHub request limit reached. Please try again later.":"Server returned HTTP "+code); }
         if(!c.getURL().getProtocol().equals("https")) { c.disconnect(); throw new IOException("Insecure redirect rejected"); }
         return c;
     }

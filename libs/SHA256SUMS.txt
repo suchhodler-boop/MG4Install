@@ -1,3 +1,5 @@
+b11595da341bb23c04a5fed0157babd630a44618f8e11c4f2b400167b0e0ce56  androidsvg-1.4-sources.jar
+729c67ef475f19f112d01e4fc8e55b1f23841912f8e5090db27992801a04f79d  androidsvg-1.4.jar
 a25b642c859cfed4b8a17c58390b49c6ba1cd732866f5220c0dc1dfe51962cdd  commonmark-0.21.0-sources.jar
 81084a7035046fe306f0dbf16ef57a68d08ee5c97004ea867e62b5db46e98afb  commonmark-0.21.0.jar
 45784935ee62d09c0422f0107caa4b4ee403716a8b8e6dda2e48b3af53d51fa7  commonmark-ext-gfm-strikethrough-0.21.0-sources.jar

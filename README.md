@@ -218,4 +218,4 @@ its original notice is preserved in [MG4Control-LICENSE.MIT](MG4Control-LICENSE.
 See [THIRD_PARTY.md](THIRD_PARTY.md). Catalog applications retain their own licenses.
 This is an independent community project, not an official MG or GitHub app.
 
-README and release-note readers use native Android views for Markdown and embedded HTML, including headings, formatted text, lists, tables and code. Raster images load on tap; unsupported image formats remain labelled. No WebView is used, so the reader works under the car app's system UID. Library sources and licenses are included in libs/.
+README and release-note readers use native Android views for Markdown and embedded HTML, including headings, formatted text, lists, tables and code. PNG/JPEG images, GIF previews and SVG badges load on tap. Image results survive row redraws. Release notes fall back to GitHub’s public releases page when the API is unavailable or rate-limited. No WebView is used, so the reader works under the car app's system UID. Library sources and licenses are included in libs/.

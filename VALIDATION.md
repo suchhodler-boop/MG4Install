@@ -95,3 +95,11 @@ All task emulator files and bounded logs are kept in the project scratch directo
 - Parser/feed checks, 49 firmware/ranking checks, 42 updater/feed checks and 13 Markdown checks passed. Both signed APK builds verified.
 - MG4Control's live README changed from the prior explicit support table to a feature matrix. Updated the offline/recovery regression to capture the current supported set instead of hardcoding the old six projects; production compatibility parsing was not changed.
 - Final API28 UID1000 live integration: all 53 checks passed against 34 GitHub projects in 12,623 ms, including SWI165/69/133 grouping and real offline/recovery. Task emulator and isolated ADB server stopped after validation; emulator logs remained below 10 MiB.
+
+## Version 1.5.6 — images and release-note API fallback
+
+- Fixed image state loss during native list redraw: loading, error and decoded-bitmap state are keyed by URL, and completion notifies the adapter rather than updating a detached row.
+- Added AndroidSVG 1.4 with entities disabled and no external-file resolver. PNG/JPEG/GIF previews and SVG images decode off the UI thread into bounded bitmaps (maximum 1600x1200); downloads are bounded at 20 MiB. Images are not enlarged past their decoded dimensions. Image errors now distinguish generic server failures from GitHub API quota failures.
+- Release-note fetching uses the public releases page after API failure and skips the API when its limit is already known. Public HTML parsing retains release headings, prerelease labels and formatted note bodies, with a maximum ten releases.
+- Passed 14 live image/release checks on the actual car APK, Android9/API28 UID1000: camera PNG, camera GIF preview, live SVG badge, PNG/SVG UI row redraws, API-limit simulation with real public notes for camera/Zorst/EVTasker, known-limit API skip, empty/unrecognised page handling, and native release-note display. SVG and notes screenshots visually inspected.
+- Existing 17 reader loading/cancellation/retry checks, 49 compatibility/ranking checks, 42 updater/feed checks, feed parser tests and 13 Markdown checks passed. Car and emulator APK signatures verified.

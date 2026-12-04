@@ -18,10 +18,11 @@ public final class MarkdownDocument {
   String base="https://github.com/"+slug+"/blob/HEAD/";
   Document parsed=Jsoup.parseBodyFragment(html,base);
   for(Element image:parsed.select("img[src]")){
-   String src=image.attr("src");
+   String src=image.attr("src").replace(" ","%20");
+   if(src.startsWith("//"))src="https:"+src;
    try{
     if(!src.startsWith("https://")&&!src.startsWith("http://")&&!src.startsWith("//"))
-     src=URI.create("https://raw.githubusercontent.com/"+slug+"/HEAD/").resolve(src).toString();
+     src=URI.create("https://raw.githubusercontent.com/"+slug+"/HEAD/").resolve(src.startsWith("/")?src.substring(1):src).toString();
     else if(src.startsWith("https://github.com/")&&src.contains("/blob/"))src=src.replace("https://github.com/","https://raw.githubusercontent.com/").replace("/blob/","/");
     image.attr("src",src);
    }catch(Exception ignored){image.removeAttr("src");}

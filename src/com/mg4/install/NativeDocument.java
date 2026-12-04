@@ -48,6 +48,8 @@ public final class NativeDocument extends ListView {
  }
  final ExecutorService images=Executors.newSingleThreadExecutor();
  final Map<String,Bitmap> imageCache=new LinkedHashMap<>();
+ final Set<String> loadingImages=new HashSet<>();
+ final Map<String,String> imageErrors=new HashMap<>();
  boolean closed;
  int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
  TextView label(CharSequence s){TextView t=new TextView(getContext());t.setText(s);t.setTextSize(22);t.setTextColor(0xfff0f4f6);t.setLinkTextColor(0xff45d5a6);t.setMovementMethod(LinkMovementMethod.getInstance());t.setPadding(dp(12),dp(10),dp(12),dp(10));t.setLineSpacing(dp(3),1);return t;}
@@ -68,25 +70,19 @@ public final class NativeDocument extends ListView {
     }
     LinearLayout box=new LinearLayout(getContext());box.setOrientation(1);Bitmap cached=imageCache.get(b.url);
     if(cached!=null){addImage(box,cached);return box;}
-    TextView load=label("View image · "+(b.alt.isEmpty()?"project image":b.alt));load.setTextColor(0xff45d5a6);load.setMinHeight(dp(56));box.addView(load);
-    load.setOnClickListener(v->{load.setEnabled(false);load.setText("Loading image…");images.execute(()->{
+    String error=imageErrors.get(b.url);
+    TextView load=label(loadingImages.contains(b.url)?"Loading image…":error!=null?error+" · tap to retry":"View image · "+(b.alt.isEmpty()?"project image":b.alt));
+    load.setTextColor(0xff45d5a6);load.setMinHeight(dp(56));load.setEnabled(!loadingImages.contains(b.url));box.addView(load);
+    load.setOnClickListener(v->{if(closed||!loadingImages.add(b.url))return;imageErrors.remove(b.url);notifyDataSetChanged();images.execute(()->{
      try{
-      java.net.HttpURLConnection c=Network.connect(b.url);byte[] bytes;
-      try(java.io.InputStream in=c.getInputStream();java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
-       byte[] chunk=new byte[8192];int n;while((n=in.read(chunk))!=-1){if(out.size()+n>5*1024*1024)throw new java.io.IOException("Image exceeds 5 MB");out.write(chunk,0,n);}bytes=out.toByteArray();
-      }finally{c.disconnect();}
-      BitmapFactory.Options options=new BitmapFactory.Options();options.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);
-      if(options.outWidth<=0||options.outHeight<=0)throw new java.io.IOException("Image format not supported");
-      options.inSampleSize=1;while(options.outWidth/options.inSampleSize>1600||options.outHeight/options.inSampleSize>1200)options.inSampleSize*=2;
-      options.inJustDecodeBounds=false;Bitmap bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);
-      if(bitmap==null)throw new java.io.IOException("Image format not supported");
-      post(()->{if(closed){bitmap.recycle();return;}if(imageCache.size()>=4)imageCache.remove(imageCache.keySet().iterator().next());imageCache.put(b.url,bitmap);box.removeAllViews();addImage(box,bitmap);});
-     }catch(Exception failure){post(()->{if(!closed){load.setText("Image unavailable · tap to retry");load.setEnabled(true);}});}
+      Bitmap bitmap=DocumentImage.load(b.url);
+      post(()->{if(closed){bitmap.recycle();return;}loadingImages.remove(b.url);if(imageCache.size()>=4)imageCache.remove(imageCache.keySet().iterator().next());imageCache.put(b.url,bitmap);notifyDataSetChanged();});
+     }catch(Exception failure){post(()->{if(!closed){loadingImages.remove(b.url);String message=failure.getMessage();imageErrors.put(b.url,message==null?"Image unavailable":message);notifyDataSetChanged();}});}
     });});
     return box;
    }
   });
  }
- void addImage(LinearLayout box,Bitmap bitmap){ImageView image=new ImageView(getContext());image.setAdjustViewBounds(true);image.setMaxHeight(dp(700));image.setImageBitmap(bitmap);box.addView(image,new LinearLayout.LayoutParams(-1,-2));}
+ void addImage(LinearLayout box,Bitmap bitmap){ImageView image=new ImageView(getContext());image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setImageBitmap(bitmap);int available=Math.max(1,(getWidth()>0?getWidth():getResources().getDisplayMetrics().widthPixels)-dp(24));float scale=Math.min(1f,Math.min((float)available/bitmap.getWidth(),(float)dp(700)/bitmap.getHeight()));box.addView(image,new LinearLayout.LayoutParams(Math.max(1,Math.round(bitmap.getWidth()*scale)),Math.max(1,Math.round(bitmap.getHeight()*scale))));}
  public void close(){closed=true;images.shutdownNow();imageCache.clear();setAdapter(null);}
 }

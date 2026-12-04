@@ -156,7 +156,7 @@ public class MainActivity extends Activity {
         });
         projectReadTask=readerWorker.submit(()->{try{
             String result;
-            if(releases){JSONArray all=new JSONArray(Network.get("https://api.github.com/repos/"+r.slug+"/releases?per_page=10"));StringBuilder out=new StringBuilder();for(int i=0;i<all.length();i++){JSONObject release=all.getJSONObject(i);out.append("## ").append(release.optString("tag_name")).append("\n\n").append(release.optString("body","No notes published.")).append("\n\n---\n\n");}result=out.length()==0?"No published release notes.":out.toString();}
+            if(releases){result=ReleaseNotes.fetch(r.slug);}
             else {try{result=Network.get("https://raw.githubusercontent.com/"+r.slug+"/HEAD/README.md");}catch(Exception rawFailure){JSONObject readme=new JSONObject(Network.get("https://api.github.com/repos/"+r.slug+"/readme"));result=new String(android.util.Base64.decode(readme.getString("content"),android.util.Base64.DEFAULT),"UTF-8");}}
             final List<NativeDocument.Block> body=NativeDocument.prepare(MarkdownDocument.render(result.length()>200000?result.substring(0,200000)+"\n[Text truncated]":result,r.slug));
             runOnUiThread(()->{

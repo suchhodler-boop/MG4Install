@@ -1,8 +1,8 @@
-# MG4 Install 1.5.5
+# MG4 Install 1.5.6
 
-- Fix README/release-note force closes in the car: Android blocks WebView in the app's system-UID process. Documents now render using native Android views, with formatted text, tables and code; raster images load on tap.
-- Move saved compatibility decoding and parsing off the UI thread. Show the app immediately and refresh progress without rebuilding every card for each project.
-- Give README loading its own worker so feed refresh does not delay the reader.
-- Validated the actual car APK on Android 9 under UID 1000, including the live camera README, loading/retry behaviour and a 1.7 MB cached startup.
+- Fix README image loading state being lost when rows redraw. Loaded images remain visible when returning to the row.
+- Add native SVG badge rendering alongside raster images and GIF previews. Bound decoded dimensions and show useful image errors.
+- Release notes fall back to the public GitHub releases page when the API is rate-limited or unavailable; known API limits skip the API request.
+- Tested real camera-project PNG, GIF and SVG images and release notes on Android 9 with the car APK running under UID 1000.
 
 Update through Updates → Check now.
