@@ -22,7 +22,8 @@ and always includes [MG4Zorst](https://github.com/suchhodler-boop/MG4Zorst),
 [MG4Link](https://github.com/Skittle6938/MG4Link). Repository
 names are deduplicated without regard to capitalization, so adding any of these to
 the upstream list does not create another card. Supplemental apps are also
-present when browsing the saved feed offline.
+present when browsing the saved feed offline. MG4 Install itself is excluded from
+the catalog; use **Updates** to update this app.
 
 - Live GitHub descriptions, stable APK releases and download counts; optional prereleases.
 - Search, recommended order, download-count order and recently-updated order.

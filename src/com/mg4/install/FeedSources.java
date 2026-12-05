@@ -5,7 +5,7 @@ import java.util.*;
 public final class FeedSources {
  public static List<FeedParser.Repo> merge(Collection<FeedParser.Repo> feed){
   LinkedHashMap<String,FeedParser.Repo> all=new LinkedHashMap<>();
-  for(FeedParser.Repo r:feed)all.put(r.slug.toLowerCase(Locale.ROOT),r);
+  for(FeedParser.Repo r:feed)if(!r.slug.equalsIgnoreCase("suchhodler-boop/MG4Install"))all.put(r.slug.toLowerCase(Locale.ROOT),r);
   add(all,"suchhodler-boop/MG4Zorst","Live engine-sound synthesizer with configurable voices and driving instruments for the MG4.");
   add(all,"suchhodler-boop/MG4WirelessADP","Enable wireless ADB on compatible MG4 head units; shows IP addresses and connection commands.");
   add(all,"andneg7/rivela360-mg4","Experimental MG4 360-degree camera view with 3D, wheel views, parking guides and recording.");

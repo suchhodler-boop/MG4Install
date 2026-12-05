@@ -20,6 +20,9 @@ public class UpdateFeedTest {
   List<FeedParser.Repo> link=FeedSources.merge(Arrays.asList(new FeedParser.Repo("SKITTLE6938/mg4link","live link description")));
   check(link.size()==9&&link.stream().filter(r->r.slug.equalsIgnoreCase("Skittle6938/MG4Link")).count()==1,"MG4Link deduplicates case-insensitively");
   check(link.get(0).description.equals("live link description"),"MG4Link upstream description retained");
+  List<FeedParser.Repo> self=FeedSources.merge(Arrays.asList(new FeedParser.Repo("SUCHHODLER-BOOP/mg4install","self"),new FeedParser.Repo("a/other","keep")));
+  check(self.stream().noneMatch(r->r.slug.equalsIgnoreCase("suchhodler-boop/MG4Install")),"self excluded from live and saved feed");
+  check(self.size()==10&&FeedSources.merge(self).size()==10,"self exclusion preserves other apps and supplements");
   check(UpdatePolicy.newer(5,6),"upgrade offered");check(!UpdatePolicy.newer(6,6)&&!UpdatePolicy.newer(7,6),"no repeated update or downgrade");
   String url="https://github.com/suchhodler-boop/MG4Install/releases/download/v1.4.0/update.json";
   check(UpdatePolicy.releaseUrl(url,"v1.4.0","update.json"),"official stable URL");check(!UpdatePolicy.releaseUrl(url.replace("https:","http:"),"v1.4.0","update.json"),"HTTPS required");

@@ -15,6 +15,7 @@ public class LoadingPreviewTest extends Instrumentation {
   if(!complete||error!=null)throw new AssertionError("Refresh did not finish");
   runOnMainSync(()->{try{if(((View)field("loadingPanel")).getVisibility()!=View.GONE)throw new AssertionError("Loader did not hide after refresh");
    List<FeedParser.Repo> repos=(List<FeedParser.Repo>)field("repos");if(repos.stream().filter(r->r.slug.equalsIgnoreCase("Skittle6938/MG4Link")).count()!=1)throw new AssertionError("MG4Link missing or duplicated");
+   if(repos.stream().anyMatch(r->r.slug.equalsIgnoreCase("suchhodler-boop/MG4Install")))throw new AssertionError("MG4 Install appears in live catalog");
    invoke("showLoading",new Class[]{String.class,String.class},"Checking firmware compatibility","12 of "+repos.size()+" projects checked");
   }catch(Throwable e){error=e;}});
   if(error!=null)throw new Exception(error);screenshot("loading-preview.png");

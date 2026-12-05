@@ -113,3 +113,11 @@ All task emulator files and bounded logs are kept in the project scratch directo
 - Added Load all images with progress, URL deduplication, retries and background decoding. Per-document disk cache is capped at 64 MiB, decoded bitmap cache at 32 MiB; closing skips queued loads and cleans temporary files.
 - Passed 22 live image/release checks on the signed car APK, including all 25 unique images in the current camera README, SVG/PNG/GIF bulk loading, duplicate URLs, cache reload after bitmap eviction and idempotent cleanup. Screenshot of the completed bulk load visually inspected.
 - Passed 17 reader loading/repeated-tap/cancellation/stale-result/retry checks. Both APK signatures verified.
+
+## Version 1.5.8 — usable saved browsing and self-exclusion
+
+- Cached firmware verdicts are prepared off the UI thread before the initial catalog renders and the browse button is offered. Live feed membership no longer replaces the saved catalog until compatibility refresh finishes. Browse mode keeps its background-refresh status instead of the foreground project counter.
+- Excluded the official MG4Install slug case-insensitively in the shared feed merge, covering both live and previously saved feeds. Self-updates are unchanged.
+- Passed feed parser tests, 49 firmware/ranking checks, 46 updater/feed checks and 13 Markdown checks. Both APK signatures verified.
+- Installed the signed car APK on Android 9/API28 under UID 1000. Eight regression checks passed with compatibility refresh deliberately held: cached cards exist, browse reveals them, search works, background status remains and the app itself is absent.
+- Full live refresh/loading lifecycle test passed, including MG4Link deduplication and MG4Install exclusion in the final live catalog.
