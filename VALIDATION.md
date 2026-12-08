@@ -121,3 +121,11 @@ All task emulator files and bounded logs are kept in the project scratch directo
 - Passed feed parser tests, 49 firmware/ranking checks, 46 updater/feed checks and 13 Markdown checks. Both APK signatures verified.
 - Installed the signed car APK on Android 9/API28 under UID 1000. Eight regression checks passed with compatibility refresh deliberately held: cached cards exist, browse reveals them, search works, background status remains and the app itself is absent.
 - Full live refresh/loading lifecycle test passed, including MG4Link deduplication and MG4Install exclusion in the final live catalog.
+
+## Version 1.5.9 — immediate saved catalog startup
+
+- Split startup into a small catalog/compatibility-summary load and background full-evidence migration. Automatic refresh leaves saved cards visible; manual Refresh retains its progress screen.
+- Versioned compact summaries preserve verdict, firmware, source, excerpt, timestamp, error and release tag without README bodies. Matching timestamps/tags reuse parsed results. Missing or other-firmware summaries do not imply compatibility.
+- Signed car APK tested on Android 9/API28 under UID 1000 with a 1,623,711-byte legacy evidence cache and the background worker deliberately held. Cards became visible in 838 ms for legacy-cache migration and 296 ms with saved verdicts. Worst main-thread heartbeat gaps were 420 ms and 128 ms respectively. Cached cards were searchable while work was blocked; SWI165 results were retained and not reused for SWI133. Emulator timings are not physical-car timings.
+- Feed parser, 49 compatibility/ranking, 46 updater/feed and 13 Markdown checks passed; both APK signatures verified.
+- Live refresh/loading lifecycle check also passed, including catalog completion, browse action, MG4Link deduplication and MG4Install exclusion.

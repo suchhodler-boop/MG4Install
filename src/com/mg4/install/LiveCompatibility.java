@@ -37,6 +37,17 @@ public final class LiveCompatibility {
   return android.text.Html.fromHtml(body,0).toString();
  }
 
+ // Small, versioned startup snapshot; never includes README or release-note bodies.
+ public static JSONObject summary(Compatibility.Entry e)throws Exception{
+  JSONObject verdicts=new JSONObject();for(Map.Entry<Integer,Compatibility.Verdict> item:e.parsed.entrySet()){Compatibility.Verdict v=item.getValue();verdicts.put(item.getKey().toString(),new JSONObject().put("state",v.state).put("quote",v.quote).put("source",v.source));}
+  return new JSONObject().put("schema",1).put("slug",e.slug).put("readme",e.readme).put("release",e.release).put("tag",e.tag).put("checked",e.checked).put("error",e.error).put("verdicts",verdicts);
+ }
+ public static Compatibility.Entry summaryEntry(JSONObject j,int firmware)throws Exception{
+  if(j.optInt("schema")!=1)return null;
+  JSONObject v=j.getJSONObject("verdicts").optJSONObject(Integer.toString(firmware));if(v==null)return null;
+  int state=v.getInt("state");if(state<0||state>2)return null;
+  Compatibility.Entry e=decode(j);e.parsed.put(firmware,new Compatibility.Verdict(state,v.getString("quote"),v.getString("source")));return e;
+ }
  public static JSONObject encode(Compatibility.Entry e)throws Exception{return new JSONObject().put("slug",e.slug).put("readme",e.readme).put("release",e.release).put("tag",e.tag).put("body",e.readmeText).put("notes",e.releaseText).put("checked",e.checked).put("error",e.error);}
  public static Compatibility.Entry decode(JSONObject j){return new Compatibility.Entry(j.optString("slug"),j.optString("readme"),j.optString("release"),j.optString("tag"),j.optString("body"),j.optString("notes"),j.optLong("checked"),j.optString("error"));}
 }
