@@ -21,6 +21,7 @@ public class MainActivity extends Activity {
     final ExecutorService worker=Executors.newSingleThreadExecutor();
     final ExecutorService readerWorker=Executors.newSingleThreadExecutor();
     final ExecutorService renderWorker=Executors.newSingleThreadExecutor();
+    AppUpdateScreen appUpdates;
     boolean initializing=true;int renderGeneration=0;
     LinearLayout loadingPanel;TextView loadingDetail,loadingProgress,browseSaved;boolean loadingDismissed;
     final ExecutorService metricsWorker=Executors.newSingleThreadExecutor();
@@ -31,15 +32,15 @@ public class MainActivity extends Activity {
     LinearLayout root,rows; TextView sync,status,count,cancelDownload; EditText search; boolean loading=false,beta=false; String query="";
     Dialog projectReader; Future<?> projectReadTask; int projectReadGeneration=0;
     Network.Asset pending; FeedParser.Repo pendingRepo;
-    BroadcastReceiver updates=new BroadcastReceiver(){ public void onReceive(Context c,Intent i){showStatus();if(i.getBooleanExtra("stateOnly",false))return;String message=getSharedPreferences("state",0).getString("status","");if(message.startsWith("Installation failed")||message.startsWith("Installed successfully")||message.startsWith("Unable to open"))dialog("Installation result",message);} };
+    BroadcastReceiver updates=new BroadcastReceiver(){ public void onReceive(Context c,Intent i){showStatus();if(i.getBooleanExtra("stateOnly",false))return;String message=getSharedPreferences("state",0).getString("status","");if(message.startsWith("Installed successfully")||message.startsWith("App update queue finished")){appUpdates.draw();render();}if(!UpdateQueue.active(c)&&(message.startsWith("Installation failed")||message.startsWith("Installed successfully")||message.startsWith("Unable to open")))dialog("Installation result",message);} };
     int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
     GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));d.setStroke(dp(1),0xff303b42);return d;}
     TextView text(String s,int size,int color){TextView v=new TextView(this);v.setText(s);v.setTextSize(Math.max(20,Math.round(size*1.25f)));v.setTextColor(color);v.setFontFeatureSettings("kern");return v;}
     TextView button(String label,boolean primary,Runnable action){TextView v=text(label,18,primary?BG:TEXT);v.setGravity(Gravity.CENTER);v.setTypeface(Typeface.create("sans-serif-medium",0));v.setPadding(dp(17),0,dp(17),0);v.setMinHeight(dp(64));v.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x3345d5a6),shape(primary?ACCENT:PANEL2,9),null));v.setOnClickListener(w->action.run());return v;}
     LinearLayout horizontal(){LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
     void space(LinearLayout l,int n){l.addView(new View(this),new LinearLayout.LayoutParams(dp(n),1));}
-    public void onCreate(Bundle b){super.onCreate(b);beta=getPreferences(0).getBoolean("beta",false);applyFullscreen();detected=DeviceFirmware.raw();firmware=getPreferences(0).getInt("firmwareOverride",Firmware.parse(detected));sortMode=getPreferences(0).getInt("sort",0);build();registerReceiver(updates,new IntentFilter(getPackageName()+".STATUS"));sync.setText("Loading saved apps…");worker.execute(()->{readStats();readSummaries();List<FeedParser.Repo> saved=readCache();runOnUiThread(()->{if(isDestroyed())return;repos.addAll(saved);initializing=false;render();hideLoading();sync.setText("Saved apps · refreshing in background");
-        final int selected=firmware;worker.execute(()->{List<Compatibility.Entry> evidence=readEvidence();for(Compatibility.Entry e:evidence)Compatibility.verdict(e,selected);runOnUiThread(()->{if(isDestroyed())return;for(Compatibility.Entry e:evidence)Compatibility.put(e);saveSummaries();render();refresh(false);checkForUpdates(false);});});
+    public void onCreate(Bundle b){super.onCreate(b);appUpdates=new AppUpdateScreen(this);beta=getPreferences(0).getBoolean("beta",false);applyFullscreen();detected=DeviceFirmware.raw();firmware=getPreferences(0).getInt("firmwareOverride",Firmware.parse(detected));sortMode=getPreferences(0).getInt("sort",0);build();registerReceiver(updates,new IntentFilter(getPackageName()+".STATUS"));sync.setText("Loading saved apps…");worker.execute(()->{readStats();readSummaries();List<FeedParser.Repo> saved=readCache();runOnUiThread(()->{if(isDestroyed())return;repos.addAll(saved);initializing=false;appUpdates.restore();render();hideLoading();sync.setText("Saved apps · refreshing in background");
+        final int selected=firmware;worker.execute(()->{List<Compatibility.Entry> evidence=readEvidence();for(int index=0;index<evidence.size();index++){Compatibility.Entry e=evidence.get(index);final int position=index+1;runOnUiThread(()->{if(!isDestroyed())sync.setText("Preparing saved compatibility · "+position+" / "+evidence.size()+" · "+e.slug);});Compatibility.verdict(e,selected);}runOnUiThread(()->{if(isDestroyed())return;for(Compatibility.Entry e:evidence)Compatibility.put(e);saveSummaries();render();refresh(false);checkForUpdates(false);});});
     });});}
 
     public void onConfigurationChanged(android.content.res.Configuration c){super.onConfigurationChanged(c);applyFullscreen();render();}
@@ -66,7 +67,7 @@ public class MainActivity extends Activity {
         super.onWindowFocusChanged(focused);
         if(focused){setDockVisible(false);applyFullscreen();}
     }
-    public void onDestroy(){if(projectReader!=null)projectReader.dismiss();unregisterReceiver(updates);worker.shutdownNow();readerWorker.shutdownNow();renderWorker.shutdownNow();metricsWorker.shutdownNow();evidenceWorkers.shutdownNow();super.onDestroy();}
+    public void onDestroy(){if(appUpdates!=null)appUpdates.close();if(projectReader!=null)projectReader.dismiss();unregisterReceiver(updates);worker.shutdownNow();readerWorker.shutdownNow();renderWorker.shutdownNow();metricsWorker.shutdownNow();evidenceWorkers.shutdownNow();super.onDestroy();}
     void build(){
         root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(28),dp(20),dp(28),dp(14));root.setBackgroundColor(BG);setContentView(root);
         LinearLayout header=horizontal();
@@ -92,18 +93,19 @@ public class MainActivity extends Activity {
         TextView loadingTitle=text("Loading your MG4 apps",32,TEXT);loadingTitle.setTypeface(Typeface.create("sans-serif-medium",0));loadingTitle.setGravity(Gravity.CENTER);loadingTitle.setPadding(0,dp(26),0,dp(8));loadingPanel.addView(loadingTitle);
         loadingDetail=text("Loading saved apps…",20,MUTED);loadingDetail.setGravity(Gravity.CENTER);loadingPanel.addView(loadingDetail);
         loadingProgress=text("",17,ACCENT);loadingProgress.setGravity(Gravity.CENTER);loadingProgress.setPadding(0,dp(12),0,dp(24));loadingPanel.addView(loadingProgress);
-        browseSaved=button("Browse saved apps",false,()->{loadingDismissed=true;loadingPanel.setVisibility(View.GONE);sync.setText("Browsing saved apps · refreshing in background");});loadingPanel.addView(browseSaved,new LinearLayout.LayoutParams(dp(300),dp(64)));browseSaved.setVisibility(View.GONE);
+        browseSaved=button("Browse saved apps",false,()->{loadingDismissed=true;loadingPanel.setVisibility(View.GONE);sync.setText(loadingDetail.getText()+" · "+loadingProgress.getText());});loadingPanel.addView(browseSaved,new LinearLayout.LayoutParams(dp(300),dp(64)));browseSaved.setVisibility(View.GONE);
         stage.addView(loadingPanel,new FrameLayout.LayoutParams(-1,-1));root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout footer=horizontal();status=text("Tap Install to download an app.",12,MUTED);status.setMaxLines(2);footer.addView(status,new LinearLayout.LayoutParams(0,dp(60),1));status.setGravity(Gravity.CENTER_VERTICAL);
-        cancelDownload=button("Cancel download",false,()->{if(InstallService.canCancelDownload())startService(new Intent(this,InstallService.class).setAction("cancel"));});cancelDownload.setVisibility(View.GONE);footer.addView(cancelDownload);root.addView(footer);
+        cancelDownload=button("Cancel download",false,()->{if(InstallService.canCancelDownload()||UpdateQueue.active(this))startService(new Intent(this,InstallService.class).setAction("cancel"));});cancelDownload.setVisibility(View.GONE);footer.addView(cancelDownload);root.addView(footer);
     }
     void showLoading(String detail,String progress){
         if(loadingPanel==null)return;
         loadingDetail.setText(detail);loadingProgress.setText(progress);browseSaved.setVisibility(rows.getChildCount()==0||repos.isEmpty()?View.GONE:View.VISIBLE);
         loadingPanel.setVisibility(loadingDismissed?View.GONE:View.VISIBLE);
     }
+    void refreshProgress(int done,int total,String repo){sync.setText((done==0?"Checking GitHub compatibility":"Checked")+" · "+done+" / "+total+(repo.isEmpty()?"":" · "+repo));showLoading("Checking firmware compatibility",done+" of "+total+" projects checked");}
     void hideLoading(){if(loadingPanel!=null)loadingPanel.setVisibility(View.GONE);}
-    void showStatus(){cancelDownload.setVisibility(InstallService.canCancelDownload()?View.VISIBLE:View.GONE);status.setText(getSharedPreferences("state",0).getString("status","Tap Install to download an app."));}
+    void showStatus(){cancelDownload.setText(UpdateQueue.active(this)?"Cancel remaining updates":"Cancel download");cancelDownload.setVisibility(InstallService.canCancelDownload()||UpdateQueue.active(this)?View.VISIBLE:View.GONE);status.setText(getSharedPreferences("state",0).getString("status","Tap Install to download an app."));}
     void render(){
         if(rows==null||initializing||isDestroyed())return;
         final List<FeedParser.Repo> snapshot=new ArrayList<>(repos);final int selected=firmware;
@@ -145,6 +147,7 @@ public class MainActivity extends Activity {
         TextView compatibility=text(Compatibility.projectLabel(repo.slug,firmware)+"  ⓘ",11,state==0&&!Compatibility.stale(Compatibility.get(repo.slug))?ACCENT:0xffe6b66e);compatibility.setMinHeight(dp(36));compatibility.setGravity(Gravity.CENTER_VERTICAL);compatibility.setOnClickListener(v->evidence(repo));card.addView(compatibility);
         Ranking.Stats metric=stats.get(repo.slug);String metricText="APK downloads: not loaded";
         if(metric!=null)metricText=String.format(Locale.US,"%,d%s APK downloads",metric.downloads,metric.partial?"+":"")+(metric.latest>0?" · "+android.text.format.DateFormat.format("MMM yyyy",metric.latest):" · no stable release");
+        android.content.pm.PackageInfo installed=AppUpdates.installed(this,repo.slug);if(installed!=null)metricText="Installed "+installed.versionName+" · "+(appUpdates.available(repo.slug)?"UPDATE AVAILABLE":metricText);
         TextView downloads=text(metricText,11,MUTED);downloads.setSingleLine(true);downloads.setPadding(0,dp(4),0,dp(4));card.addView(downloads);
         LinearLayout bottom=horizontal();TextView source=text("App details",12,MUTED);source.setMinHeight(dp(60));source.setGravity(Gravity.CENTER_VERTICAL);source.setOnClickListener(v->open(repo));bottom.addView(source,new LinearLayout.LayoutParams(0,dp(60),1));
         TextView install=button(state==3?"↗  Source":"↓  Install",true,()->{if(state==3)open(repo);else resolve(repo);});install.setContentDescription("Install "+repo.name());bottom.addView(install,new LinearLayout.LayoutParams(dp(150),dp(60)));card.addView(bottom);return card;
@@ -193,11 +196,11 @@ public class MainActivity extends Activity {
         return !isFinishing()&&!isDestroyed()&&projectReader==reader&&reader.isShowing()&&projectReadGeneration==generation;
     }
     void refresh(){refresh(true);}
-    void refresh(boolean foreground){if(initializing||loading||metricsLoading)return;loading=true;loadingDismissed=!foreground;showLoading("Getting the latest projects from GitHub","");sync.setText(foreground?"Syncing live GitHub list…":"Saved apps · refreshing in background");worker.execute(()->{try{List<FeedParser.Repo> fresh=Network.feed();JSONArray a=new JSONArray();for(FeedParser.Repo r:fresh){JSONObject o=new JSONObject();o.put("slug",r.slug);o.put("description",r.description);a.put(o);}getSharedPreferences("feed",0).edit().putString("data",a.toString()).putLong("time",System.currentTimeMillis()).apply();runOnUiThread(()->{loading=false;loadStats(new ArrayList<>(fresh));});}catch(Exception e){runOnUiThread(()->{loading=false;sync.setText("Offline / sync unavailable · showing saved feed");status.setText(e.getMessage());loadStats(new ArrayList<>(repos));});}});}
+    void refresh(boolean foreground){if(initializing||loading||metricsLoading)return;loading=true;loadingDismissed=!foreground;showLoading("Getting the latest projects from GitHub","");sync.setText("Getting the latest projects from GitHub…");worker.execute(()->{try{List<FeedParser.Repo> fresh=Network.feed();JSONArray a=new JSONArray();for(FeedParser.Repo r:fresh){JSONObject o=new JSONObject();o.put("slug",r.slug);o.put("description",r.description);a.put(o);}getSharedPreferences("feed",0).edit().putString("data",a.toString()).putLong("time",System.currentTimeMillis()).apply();runOnUiThread(()->{if(isDestroyed()||isFinishing())return;loading=false;loadStats(new ArrayList<>(fresh));});}catch(Exception e){runOnUiThread(()->{if(isDestroyed()||isFinishing())return;loading=false;sync.setText("Offline / sync unavailable · showing saved feed");status.setText(e.getMessage());loadStats(new ArrayList<>(repos));});}});}
     List<FeedParser.Repo> readCache(){List<FeedParser.Repo> saved=new ArrayList<>();try{JSONArray a=new JSONArray(getSharedPreferences("feed",0).getString("data","[]"));for(int i=0;i<a.length();i++){JSONObject o=a.getJSONObject(i);saved.add(new FeedParser.Repo(o.getString("slug"),o.getString("description")));}}catch(Exception ignored){}return FeedSources.merge(saved);}
     void resolve(FeedParser.Repo repo){
 
-        if(InstallService.busy){dialog("Download in progress","Wait for the current APK or cancel its download first.");return;}
+        if(InstallService.busy||UpdateQueue.active(this)){dialog("Download in progress","Wait for the current APK or cancel its download first.");return;}
         status.setText("Finding APKs for "+repo.name()+"…");
         worker.execute(()->{try{List<Network.Asset> assets=Network.assets(repo.slug,beta);runOnUiThread(()->{
             if(isFinishing()||isDestroyed())return;
@@ -215,11 +218,11 @@ public class MainActivity extends Activity {
             .setNegativeButton("Cancel",null).show();
     }
     void begin(Network.Asset a){
-        if(InstallService.busy){dialog("Download in progress","Wait for the current download to finish.");return;}
+        if(InstallService.busy||UpdateQueue.active(this)){dialog("Download in progress","Wait for the current download to finish.");return;}
         if(checkSelfPermission("android.permission.INSTALL_PACKAGES")!=android.content.pm.PackageManager.PERMISSION_GRANTED&&!getPackageManager().canRequestPackageInstalls()){
             pending=a;new AppDialog(this).setTitle("Allow app installation").setMessage("Enable permission for MG4 Install, then return here. If Android restarts the app, select the APK again.").setPositiveButton("Open settings",(d,w)->startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())),10)).setNegativeButton("Cancel",(d,w)->pending=null).show();return;
         }
-        startForegroundService(new Intent(this,InstallService.class).putExtra("selfUpdateCode",a.selfUpdateCode).putExtra("confirmedInstall",true).putExtra("firmware",firmware).putExtra("reviewed",a.reviewedFirmware).putExtra("repo",a.repo).putExtra("version",a.version).putExtra("assetId",a.id).putExtra("url",a.url).putExtra("name",a.name).putExtra("size",a.size).putExtra("digest",a.digest));status.setText("Starting download…");
+        startForegroundService(new Intent(this,InstallService.class).putExtra("expectedPackage",a.expectedPackage).putExtra("selfUpdateCode",a.selfUpdateCode).putExtra("confirmedInstall",true).putExtra("firmware",firmware).putExtra("reviewed",a.reviewedFirmware).putExtra("repo",a.repo).putExtra("version",a.version).putExtra("assetId",a.id).putExtra("url",a.url).putExtra("name",a.name).putExtra("size",a.size).putExtra("digest",a.digest));status.setText("Starting download…");
     }
     protected void onActivityResult(int req,int res,Intent data){super.onActivityResult(req,res,data);if(req==10&&pending!=null){Network.Asset a=pending;pending=null;if(getPackageManager().canRequestPackageInstalls())begin(a);else status.setText("Installation permission was not granted.");}}
     void dialog(String title,String message){if(!isFinishing()&&!isDestroyed())new AppDialog(this).setTitle(title).setMessage(message).setPositiveButton("OK",null).show();}
@@ -241,9 +244,9 @@ public class MainActivity extends Activity {
         EvidenceCheck(String s,LiveCompatibility.Result r,Compatibility.Entry e){slug=s;result=r;evidence=e;}
     }
     void loadStats(List<FeedParser.Repo> snapshot){
-        if(metricsLoading)return;metricsLoading=true;LiveCompatibility.apiLimited=false;
+        if(metricsLoading||isDestroyed()||isFinishing()||metricsWorker.isShutdown())return;metricsLoading=true;LiveCompatibility.apiLimited=false;
         final int selectedFirmware=firmware;final long began=android.os.SystemClock.elapsedRealtime();
-        if(!loadingDismissed)sync.setText("Checking GitHub compatibility · 0 / "+snapshot.size());showLoading("Checking firmware compatibility","0 of "+snapshot.size()+" projects checked");
+        refreshProgress(0,snapshot.size(),"");
         metricsWorker.execute(()->{
             CompletionService<EvidenceCheck> completed=new ExecutorCompletionService<>(evidenceWorkers);
             List<Future<EvidenceCheck>> tasks=new ArrayList<>();Map<String,Compatibility.Entry> pending=new LinkedHashMap<>();JSONArray savedEvidence=new JSONArray();
@@ -263,7 +266,7 @@ public class MainActivity extends Activity {
                     Future<EvidenceCheck> ready=completed.poll(remaining,TimeUnit.MILLISECONDS);if(ready==null)break;
                     EvidenceCheck check=ready.get();pending.remove(check.slug);if(!check.evidence.error.isEmpty())errors++;
                     savedEvidence.put(LiveCompatibility.encode(check.evidence));final int progress=++done;
-                    runOnUiThread(()->{if(isDestroyed())return;Compatibility.put(check.evidence);if(check.result!=null&&check.result.stats!=null)stats.put(check.slug,check.result.stats);if(!loadingDismissed)sync.setText("Checking GitHub compatibility · "+progress+" / "+snapshot.size());showLoading("Checking firmware compatibility",progress+" of "+snapshot.size()+" projects checked");});
+                    runOnUiThread(()->{if(isDestroyed())return;Compatibility.put(check.evidence);if(check.result!=null&&check.result.stats!=null)stats.put(check.slug,check.result.stats);refreshProgress(progress,snapshot.size(),check.slug);});
                 }
                 for(Map.Entry<String,Compatibility.Entry> unfinished:pending.entrySet()){
                     Compatibility.Entry old=unfinished.getValue();final Compatibility.Entry next=new Compatibility.Entry(unfinished.getKey(),old.readme,old.release,old.tag,old.readmeText,old.releaseText,old.checked,"Live check timed out. Refresh to try again.");
@@ -271,7 +274,7 @@ public class MainActivity extends Activity {
                 }
                 getSharedPreferences("compatibility_live",0).edit().putString("data",savedEvidence.toString()).apply();
                 final int failed=errors;final long seconds=(android.os.SystemClock.elapsedRealtime()-began)/1000;
-                runOnUiThread(()->{metricsLoading=false;if(isDestroyed())return;repos.clear();repos.addAll(snapshot);saveSummaries();hideLoading();try{JSONObject saved=new JSONObject();for(Map.Entry<String,Ranking.Stats> e:stats.entrySet())saved.put(e.getKey(),Popularity.encode(e.getValue()));getSharedPreferences("popularity",0).edit().putString("data",saved.toString()).apply();}catch(Exception ignored){}render();sync.setText("GitHub check · "+seconds+"s · "+(failed==0?(LiveCompatibility.apiLimited?"complete; saved download counts":"complete"):failed+" couldn’t refresh; last known results retained"));});
+                runOnUiThread(()->{metricsLoading=false;if(isDestroyed())return;repos.clear();repos.addAll(snapshot);saveSummaries();hideLoading();try{JSONObject saved=new JSONObject();for(Map.Entry<String,Ranking.Stats> e:stats.entrySet())saved.put(e.getKey(),Popularity.encode(e.getValue()));getSharedPreferences("popularity",0).edit().putString("data",saved.toString()).apply();}catch(Exception ignored){}render();appUpdates.check(false);sync.setText("GitHub check · "+seconds+"s · "+(failed==0?(LiveCompatibility.apiLimited?"complete; saved download counts":"complete"):failed+" couldn’t refresh; last known results retained"));});
             }catch(InterruptedException cancelled){Thread.currentThread().interrupt();}
             catch(Exception failure){runOnUiThread(()->{metricsLoading=false;if(!isDestroyed()){hideLoading();sync.setText("Compatibility refresh interrupted · tap Refresh to retry");}});}
             finally{for(Future<EvidenceCheck> task:tasks)if(!task.isDone())task.cancel(true);}
@@ -288,7 +291,7 @@ public class MainActivity extends Activity {
             runOnUiThread(()->{checkingUpdate=false;if(isDestroyed()||isFinishing())return;availableUpdate=release;updateButton.setText(release==null?"Updates":"Update available");
                 if(release==null){if(manual&&visible)dialog("MG4 Install is up to date","Installed version: "+SelfUpdater.version(this));return;}
                 if(!visible)return;
-                if(!manual&&prefs.getBoolean("autoInstall",false)&&!InstallService.busy){begin(release.asset);return;}
+                if(!manual&&prefs.getBoolean("autoInstall",false)&&!InstallService.busy&&!UpdateQueue.active(this)){begin(release.asset);return;}
                 showUpdate(release);
             });
         }catch(Exception e){runOnUiThread(()->{checkingUpdate=false;if(manual&&visible&&!isDestroyed())dialog("Couldn’t check for updates",e.getMessage());});}});
@@ -297,7 +300,8 @@ public class MainActivity extends Activity {
         new AppDialog(this).setTitle("MG4 Install "+release.version+" available").setMessage("Installed: "+SelfUpdater.version(this)+"\n\n"+release.notes+"\n\nThe APK is verified and installed directly. The app may close during its update; reopen it afterwards.")
             .setPositiveButton("Update now",(d,w)->begin(release.asset)).setNegativeButton("Later",null).show();
     }
-    void updateSettings(){
+    void updateSettings(){new AppDialog(this).setTitle("Updates").setItems(new String[]{"App updates · installed apps", "MG4 Install · update this app"},(d,n)->{if(n==0)appUpdates.show();else selfUpdateSettings();}).setNegativeButton("Close",null).show();}
+    void selfUpdateSettings(){
         android.content.SharedPreferences prefs=getSharedPreferences("updates",0);
         LinearLayout content=new LinearLayout(this);content.setOrientation(1);content.setPadding(dp(20),dp(12),dp(20),dp(12));
         content.addView(text("Installed: "+SelfUpdater.version(this)+"\nStable releases from suchhodler-boop/MG4Install. Checks run when the app opens, at most once every 12 hours. Use Check now at any time.\n\nAutomatic installation applies only to MG4 Install itself. Android may ask for confirmation. Use while parked.",18,TEXT));

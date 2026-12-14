@@ -36,7 +36,7 @@ the catalog; use **Updates** to update this app.
 - Automatic SWI detection with a visible manual override. Compatibility is
   advisory: unverified or incompatible apps show **Install anyway**, not a block.
 - In-app README/release-note reader with centred loading feedback, a single window, cancellation and retry; large dark dialogs. **Load all images** downloads pictures and badges in the background with progress and retry for failures.
-- A central spinner and project counter show refresh progress; **Browse saved apps** lets you use the saved catalog while refresh continues.
+- Saved apps open immediately. The top-left status shows saved-evidence preparation, live repository counts and the last checked project while refreshing in the background. Manual Refresh retains the central spinner.
 - Android 9 updates of installed MG4Link and MG4Dash keep the app running during replacement, then restart after Android confirms success. MG4Dash uses its Rescue handover when available.
 - APKs published directly in repositories are supported when no eligible
   release APK exists. Projects without an APK retain their source information.
@@ -47,6 +47,36 @@ feed. Unauthenticated GitHub API rate limits apply. APK download counts cover
 up to 100 releases and include prereleases. Saved counts are retained if the API
 is unavailable; compatibility can fall back to public GitHub release pages. A `+`
 marks a lower bound; downloads are not unique users or a compatibility rating.
+
+## Installed apps and Update all
+
+Open **Updates → App updates** to compare installed versions with published releases.
+Background checks run at most every six hours; **Check now** refreshes immediately.
+These checks download release metadata, not all APKs. Installation always needs your confirmation.
+
+MG4Link and MG4Dash are recognised by verified package IDs. Other apps become tracked
+when an installation succeeds through this version of MG4 Install. For apps installed
+previously or elsewhere, use **Link an app installed elsewhere**, select its GitHub
+project and the installed Android app, then confirm the link.
+
+Comparable numeric release tags (such as `v1.2.3`) flag potential updates against the
+installed version name. Unusual version labels require manual review; a release that
+only changes versionCode while keeping the same version name is not automatically
+flagged. Before replacement, the downloaded APK must match the installed package and
+signing certificate and have a strictly higher Android versionCode. Same-version,
+older, wrong-package and wrong-signer APKs are not installed by the update queue.
+
+**Review / Update all** includes selected apps. Single-APK updates are selected initially;
+uncheck any you do not want. Releases with multiple APKs require an explicit variant
+choice. The final review retains firmware warnings and lists the actual APK names.
+Updates install sequentially and wait for Android's terminal result, including any
+confirmation screen, before advancing. Individual failures are recorded and the queue
+continues. **Last update results** shows the outcome for each app.
+
+**Cancel remaining updates** cancels a download and stops subsequent entries; it cannot
+undo an install already committed to Android. An interrupted download queue can be
+resumed from App updates when no install is pending. Settings are preserved through
+normal package replacement. MG4 Install's own updater remains a separate menu item.
 
 ## Compatibility guidance for app maintainers
 

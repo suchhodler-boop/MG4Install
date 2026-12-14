@@ -19,8 +19,9 @@ public class InstallResult extends BroadcastReceiver {
             final PendingResult pending=goAsync();final Context app=c.getApplicationContext();
             new Thread(()->{try{InstallService.report(app,"Installed successfully · "+Android9Update.restart(app,restart));}
                 catch(Exception failure){InstallService.report(app,"Installed successfully · automatic restart failed; reopen "+restart+". "+failure.getMessage());}
-                finally{pending.finish();}},"updated-app-restart").start();return;
+                finally{InstallSessions.result(app,i);pending.finish();}},"updated-app-restart").start();return;
         }
+        InstallSessions.result(c,i);
         InstallService.report(c,s==PackageInstaller.STATUS_SUCCESS?"Installed successfully · "+i.getStringExtra(PackageInstaller.EXTRA_PACKAGE_NAME):"Installation failed · "+i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
     }
 }

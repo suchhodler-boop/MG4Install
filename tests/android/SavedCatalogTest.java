@@ -18,7 +18,7 @@ public class SavedCatalogTest extends Instrumentation {
    List<FeedParser.Repo> repos=(List<FeedParser.Repo>)field(activity,"repos");check(repos.stream().noneMatch(r->r.slug.equalsIgnoreCase("suchhodler-boop/MG4Install")),"Self omitted from saved catalog");
    View browse=(View)field(activity,"browseSaved");check(browse.getVisibility()==View.VISIBLE,"Browse only offered with prepared cards");browse.performClick();
    check(((View)field(activity,"loadingPanel")).getVisibility()==View.GONE,"Browse reveals grid");check(text(rows,"SavedCatalogMarker"),"Cached card stays visible after browse");
-   check(((TextView)field(activity,"sync")).getText().toString().equals("Browsing saved apps · refreshing in background"),"Background refresh does not replace browse status");
+   check(((TextView)field(activity,"sync")).getText().toString().contains("projects checked"),"Browse keeps current refresh progress visible");
    ((EditText)field(activity,"search")).setText("SavedCatalogMarker");check(text(rows,"SavedCatalogMarker"),"Cached catalog can be searched during blocked refresh");
   }catch(Throwable e){error=e;}});
   if(error!=null)throw new Exception(error);

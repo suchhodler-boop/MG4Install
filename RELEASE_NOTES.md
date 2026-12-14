@@ -1,10 +1,12 @@
-# MG4 Install 1.5.10
+# MG4 Install 1.6.0
 
-- On Android 9, keep MG4Link (`com.allgo.app.androidauto`) and MG4Dash (`app.mg4dash`) running during replacement of an already installed copy, using `INSTALL_DONT_KILL_APP` alongside `INSTALL_INTERNAL`.
-- Restart the updated app only after a matching PackageInstaller success callback. Pending confirmation, failure and duplicate callbacks do not restart it; settings are preserved.
-- Hand MG4Dash updates to an installed Rescue v4+ receiver when available; otherwise stop and relaunch after successful installation. MG4Link uses the same stop/relaunch fallback.
-- Fresh installs, other packages and other Android versions retain their existing installation behavior.
+- Restore visible background progress at the top left: preparation stage, project count and repository checked. Saved apps remain usable throughout.
+- Add **Updates → App updates**, installed-versus-release version information and update badges.
+- Add **Review / Update all** with per-app selection, explicit choices for multiple APK variants and a final firmware-warning review.
+- Install queued updates one at a time, waiting for Android's result. Record individual failures and continue; cancel remaining updates or resume an interrupted download queue.
+- Verify downloaded update APK package IDs, signing certificates and higher numeric Android version codes before replacement.
+- Recognise MG4Link/MG4Dash automatically and learn other package IDs from successful installations. Use **Link an app installed elsewhere** for older or external installations.
+- Keep self-updates separate. App checks use release metadata and never install automatically; unusual version labels need manual review.
+- Fix a refresh callback that could schedule work after the app closed.
 
-Addresses issue #3. Tested with actual fixture APK replacements on Android 9 under the car app's system UID. The reported SAIC firmware crash and separate MG4Dash freeze cannot be reproduced on this emulator and still need car confirmation.
-
-Update through **Updates → Check now**.
+Update through **Updates → MG4 Install → Check now** (or **Updates → Check now** on an older version).
