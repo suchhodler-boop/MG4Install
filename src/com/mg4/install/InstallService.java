@@ -75,8 +75,9 @@ public class InstallService extends Service {
             PackageInstaller.SessionParams params=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
             params.setAppPackageName(info.packageName); params.setSize(apk.length());
             params.setInstallLocation(PackageInfo.INSTALL_LOCATION_INTERNAL_ONLY);
-            try { java.lang.reflect.Field f=params.getClass().getField("installFlags"); f.setInt(params,f.getInt(params)|0x10); } catch(Exception ignored) { /* ordinary Android uses standard installer */ }
+            boolean restartAfterSuccess=Android9Update.configure(this,params,info.packageName);
             sessionId=pi.createSession(params);
+            if(restartAfterSuccess)Android9Update.remember(this,sessionId,info.packageName);
             try(PackageInstaller.Session session=pi.openSession(sessionId)) {
                 try(InputStream in=new FileInputStream(apk);OutputStream out=session.openWrite("base.apk",0,apk.length())) {
                     byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1) out.write(b,0,n);session.fsync(out);
@@ -88,6 +89,7 @@ public class InstallService extends Service {
             }
         } catch(Exception e) { report(this,"Installation failed · "+(e.getMessage()==null?e.getClass().getSimpleName():e.getMessage())); }
         finally {
+            if(sessionId>=0&&!committed)Android9Update.forget(this,sessionId);
             if(sessionId>=0&&!committed) try { getPackageManager().getPackageInstaller().abandonSession(sessionId); } catch(Exception ignored) {}
             apk.delete(); busy=false;downloadState(false);stopForeground(true);stopSelf();
         }

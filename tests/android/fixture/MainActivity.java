@@ -1,0 +1,3 @@
+package com.mg4.fixture;
+import android.app.Activity;import android.os.Bundle;import android.content.*;
+public class MainActivity extends Activity {public void onCreate(Bundle b){super.onCreate(b);try{SharedPreferences p=getSharedPreferences("fixture",0);int count=p.getInt("launches",0)+1;String setting=p.getString("setting","preserved");p.edit().putInt("launches",count).putString("setting",setting).commit();sendBroadcast(new Intent("com.mg4.install.TEST_LAUNCH").setPackage("com.mg4.install").putExtra("version",(int)getPackageManager().getPackageInfo(getPackageName(),0).getLongVersionCode()).putExtra("pid",android.os.Process.myPid()).putExtra("launches",count).putExtra("setting",setting));}catch(Exception e){throw new RuntimeException(e);}}}

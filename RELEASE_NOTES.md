@@ -1,7 +1,10 @@
-# MG4 Install 1.5.9
+# MG4 Install 1.5.10
 
-- Show saved app cards immediately after reading the small catalog cache. Startup no longer waits for all saved READMEs to be processed, and no button is needed to enter the saved catalog.
-- Save compact compatibility results for each checked firmware and reuse matching results on later launches. Existing 1.5.8 caches migrate in the background; compatibility labels populate when ready.
-- Run the automatic GitHub refresh in the background without covering the saved catalog. The Refresh button still offers the full progress screen.
+- On Android 9, keep MG4Link (`com.allgo.app.androidauto`) and MG4Dash (`app.mg4dash`) running during replacement of an already installed copy, using `INSTALL_DONT_KILL_APP` alongside `INSTALL_INTERNAL`.
+- Restart the updated app only after a matching PackageInstaller success callback. Pending confirmation, failure and duplicate callbacks do not restart it; settings are preserved.
+- Hand MG4Dash updates to an installed Rescue v4+ receiver when available; otherwise stop and relaunch after successful installation. MG4Link uses the same stop/relaunch fallback.
+- Fresh installs, other packages and other Android versions retain their existing installation behavior.
+
+Addresses issue #3. Tested with actual fixture APK replacements on Android 9 under the car app's system UID. The reported SAIC firmware crash and separate MG4Dash freeze cannot be reproduced on this emulator and still need car confirmation.
 
 Update through **Updates → Check now**.

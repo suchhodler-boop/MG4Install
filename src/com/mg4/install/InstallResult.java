@@ -14,6 +14,13 @@ public class InstallResult extends BroadcastReceiver {
             }
             return;
         }
+        String restart=Android9Update.completed(c,i);
+        if(restart!=null){
+            final PendingResult pending=goAsync();final Context app=c.getApplicationContext();
+            new Thread(()->{try{InstallService.report(app,"Installed successfully · "+Android9Update.restart(app,restart));}
+                catch(Exception failure){InstallService.report(app,"Installed successfully · automatic restart failed; reopen "+restart+". "+failure.getMessage());}
+                finally{pending.finish();}},"updated-app-restart").start();return;
+        }
         InstallService.report(c,s==PackageInstaller.STATUS_SUCCESS?"Installed successfully · "+i.getStringExtra(PackageInstaller.EXTRA_PACKAGE_NAME):"Installation failed · "+i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
     }
 }

@@ -37,6 +37,7 @@ the catalog; use **Updates** to update this app.
   advisory: unverified or incompatible apps show **Install anyway**, not a block.
 - In-app README/release-note reader with centred loading feedback, a single window, cancellation and retry; large dark dialogs. **Load all images** downloads pictures and badges in the background with progress and retry for failures.
 - A central spinner and project counter show refresh progress; **Browse saved apps** lets you use the saved catalog while refresh continues.
+- Android 9 updates of installed MG4Link and MG4Dash keep the app running during replacement, then restart after Android confirms success. MG4Dash uses its Rescue handover when available.
 - APKs published directly in repositories are supported when no eligible
   release APK exists. Projects without an APK retain their source information.
 
